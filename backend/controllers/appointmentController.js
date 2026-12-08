@@ -1,27 +1,51 @@
-import Appointment, { APPOINTMENT_STATUSES, VISIT_TYPES } from '../models/Appointment.js';
+import mongoose from 'mongoose';
+import Appointment, { APPOINTMENT_STATUSES } from '../models/Appointment.js';
 import Doctor from '../models/Doctor.js';
+import User from '../models/User.js';
 import appointmentEvents, { APPOINTMENT_EVENTS } from '../events/appointmentEvents.js';
 import { calculatePayableFee } from '../services/feeService.js';
 import {
   generateAppointmentNo,
   getBookedSlotsForDoctorDate,
   isSlotBooked,
-  isValidStatusTransition,
+  isValidForwardTransition,
 } from '../services/appointmentService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { getTodayIsoDate, isValidIsoDate } from '../utils/dateUtils.js';
+import { parseUtcMidnightDate } from '../utils/dateUtils.js';
+
+const findAppointmentByIdentifier = async (idOrNo) => {
+  if (mongoose.isValidObjectId(idOrNo)) {
+    return Appointment.findById(idOrNo);
+  }
+  if (/^MS\d+$/.test(String(idOrNo || ''))) {
+    return Appointment.findOne({ appointmentNo: idOrNo });
+  }
+  return 'INVALID_ID';
+};
 
 export const getDoctorBookedSlots = asyncHandler(async (req, res) => {
   const { doctorId, date } = req.query;
 
-  if (!doctorId || !date || !isValidIsoDate(date)) {
+  if (!doctorId || !mongoose.isValidObjectId(doctorId)) {
     return res.status(400).json({
       success: false,
-      message: 'Valid doctorId and date (YYYY-MM-DD) are required.',
+      message: 'Valid doctorId is required.',
     });
   }
 
-  const bookedSlots = await getBookedSlotsForDoctorDate({ doctorId, date });
+  const parsedDate = parseUtcMidnightDate(date);
+  if (!parsedDate) {
+    return res.status(400).json({
+      success: false,
+      message: 'Valid date (YYYY-MM-DD) is required.',
+    });
+  }
+
+  const bookedSlots = await getBookedSlotsForDoctorDate({
+    doctorId,
+    date: parsedDate,
+  });
+
   return res.status(200).json({
     success: true,
     bookedSlots,
@@ -29,79 +53,49 @@ export const getDoctorBookedSlots = asyncHandler(async (req, res) => {
 });
 
 export const createAppointment = asyncHandler(async (req, res) => {
-  const { doctorId, date, timeSlot, visitType, notes } = req.body;
+  const { doctorId, date, timeSlot, visitType } = req.validatedAppointment;
 
-  if (!doctorId || !date || !timeSlot || !visitType) {
+  const doctor = await Doctor.findById(doctorId);
+  if (!doctor || !doctor.isAvailable) {
     return res.status(400).json({
       success: false,
-      message: 'Doctor, date, time slot, and visit type are required.',
+      message: 'Selected doctor does not exist or is currently unavailable.',
     });
   }
 
-  if (!isValidIsoDate(date)) {
-    return res.status(400).json({
-      success: false,
-      message: 'Appointment date must be in YYYY-MM-DD format.',
-    });
-  }
+  const slotTaken = await isSlotBooked({
+    doctorId: doctor._id,
+    date,
+    timeSlot,
+  });
 
-  if (date < getTodayIsoDate()) {
-    return res.status(400).json({
-      success: false,
-      message: 'Appointment date cannot be in the past.',
-    });
-  }
-
-  if (!VISIT_TYPES.includes(visitType)) {
-    return res.status(400).json({
-      success: false,
-      message: 'Visit type must be either in-person or video.',
-    });
-  }
-
-  const doctor = await Doctor.findOne({ _id: doctorId, isActive: true });
-  if (!doctor) {
-    return res.status(404).json({
-      success: false,
-      message: 'Selected doctor was not found.',
-    });
-  }
-
-  if (!doctor.availableSlots.includes(timeSlot)) {
-    return res.status(400).json({
-      success: false,
-      message: 'Selected time slot is not available for this doctor.',
-    });
-  }
-
-  const taken = await isSlotBooked({ doctorId: doctor._id, date, timeSlot });
-  if (taken) {
+  if (slotTaken) {
     return res.status(409).json({
       success: false,
       message: 'This time slot is already booked. Please choose another slot.',
     });
   }
 
+  // Always calculate fee on server, ignoring any fee sent by client
   const fee = calculatePayableFee(doctor.consultationFee, visitType);
-  let appointmentNo = generateAppointmentNo(date);
 
-  // Ensure uniqueness in the unlikely event of collision
+  let appointmentNo = generateAppointmentNo();
   while (await Appointment.exists({ appointmentNo })) {
-    appointmentNo = generateAppointmentNo(date);
+    appointmentNo = generateAppointmentNo();
   }
 
   const appointment = await Appointment.create({
     appointmentNo,
-    patient: req.user._id,
-    doctor: doctor._id,
-    doctorName: doctor.name,
+    patientId: req.user.id,
+    doctorId: doctor._id,
     date,
     timeSlot,
     visitType,
-    status: 'booked',
     fee,
-    notes: notes ? String(notes).trim() : '',
+    status: 'booked',
   });
+
+  await appointment.populate('doctorId', 'name specialization');
 
   appointmentEvents.emit(APPOINTMENT_EVENTS.CREATED, appointment);
 
@@ -112,8 +106,8 @@ export const createAppointment = asyncHandler(async (req, res) => {
 });
 
 export const getMyAppointments = asyncHandler(async (req, res) => {
-  const appointments = await Appointment.find({ patient: req.user._id })
-    .populate('doctor', 'name specialty department consultationFee')
+  const appointments = await Appointment.find({ patientId: req.user.id })
+    .populate('doctorId', 'name specialization')
     .sort({ date: -1, createdAt: -1 })
     .lean();
 
@@ -123,13 +117,15 @@ export const getMyAppointments = asyncHandler(async (req, res) => {
   });
 });
 
-export const cancelMyAppointment = asyncHandler(async (req, res) => {
-  const { appointmentNo } = req.params;
+export const cancelAppointment = asyncHandler(async (req, res) => {
+  const appointment = await findAppointmentByIdentifier(req.params.id);
 
-  const appointment = await Appointment.findOne({
-    appointmentNo,
-    patient: req.user._id,
-  });
+  if (appointment === 'INVALID_ID') {
+    return res.status(400).json({
+      success: false,
+      message: 'Invalid appointment ID.',
+    });
+  }
 
   if (!appointment) {
     return res.status(404).json({
@@ -138,15 +134,23 @@ export const cancelMyAppointment = asyncHandler(async (req, res) => {
     });
   }
 
+  if (String(appointment.patientId) !== String(req.user.id)) {
+    return res.status(403).json({
+      success: false,
+      message: 'You are not authorized to cancel another patient\'s appointment.',
+    });
+  }
+
   if (appointment.status !== 'booked') {
     return res.status(400).json({
       success: false,
-      message: `Cannot cancel an appointment with status "${appointment.status}".`,
+      message: `Cannot cancel appointment with status "${appointment.status}". Only booked appointments can be cancelled.`,
     });
   }
 
   appointment.status = 'cancelled';
   await appointment.save();
+  await appointment.populate('doctorId', 'name specialization');
 
   appointmentEvents.emit(APPOINTMENT_EVENTS.CANCELLED, appointment);
 
@@ -156,41 +160,8 @@ export const cancelMyAppointment = asyncHandler(async (req, res) => {
   });
 });
 
-export const getDoctorAppointments = asyncHandler(async (req, res) => {
-  const doctor =
-    (req.user.doctorProfile && (await Doctor.findById(req.user.doctorProfile).lean())) ||
-    (await Doctor.findOne({ user: req.user._id }).lean());
-
-  if (!doctor) {
-    return res.status(404).json({
-      success: false,
-      message: 'Doctor profile not linked to this account.',
-    });
-  }
-
-  const filter = { doctor: doctor._id };
-  if (req.query.status && APPOINTMENT_STATUSES.includes(req.query.status)) {
-    filter.status = req.query.status;
-  }
-  if (req.query.date && isValidIsoDate(req.query.date)) {
-    filter.date = req.query.date;
-  }
-
-  const appointments = await Appointment.find(filter)
-    .populate('patient', 'name email phone')
-    .sort({ date: 1, timeSlot: 1 })
-    .lean();
-
-  return res.status(200).json({
-    success: true,
-    doctor,
-    appointments,
-  });
-});
-
 export const updateAppointmentStatus = asyncHandler(async (req, res) => {
-  const { appointmentNo } = req.params;
-  const { status } = req.body;
+  const { status } = req.body || {};
 
   if (!status || !APPOINTMENT_STATUSES.includes(status)) {
     return res.status(400).json({
@@ -199,38 +170,45 @@ export const updateAppointmentStatus = asyncHandler(async (req, res) => {
     });
   }
 
-  const doctor =
-    (req.user.doctorProfile && (await Doctor.findById(req.user.doctorProfile).lean())) ||
-    (await Doctor.findOne({ user: req.user._id }).lean());
+  const appointment = await findAppointmentByIdentifier(req.params.id);
 
-  if (!doctor) {
-    return res.status(404).json({
+  if (appointment === 'INVALID_ID') {
+    return res.status(400).json({
       success: false,
-      message: 'Doctor profile not linked to this account.',
+      message: 'Invalid appointment ID.',
     });
   }
-
-  const appointment = await Appointment.findOne({
-    appointmentNo,
-    doctor: doctor._id,
-  });
 
   if (!appointment) {
     return res.status(404).json({
       success: false,
-      message: 'Appointment not found for this doctor.',
+      message: 'Appointment not found.',
     });
   }
 
-  if (!isValidStatusTransition(appointment.status, status)) {
+  if (req.user.role === 'doctor') {
+    const doctorUser = await User.findById(req.user.id).select('doctorId').lean();
+    if (
+      doctorUser?.doctorId &&
+      String(doctorUser.doctorId) !== String(appointment.doctorId)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: 'You can only update status for your own appointments.',
+      });
+    }
+  }
+
+  if (!isValidForwardTransition(appointment.status, status)) {
     return res.status(400).json({
       success: false,
-      message: `Cannot transition appointment from "${appointment.status}" to "${status}".`,
+      message: `Invalid status transition from "${appointment.status}" to "${status}". Allowed forward flow: booked -> checked-in -> in-consultation -> completed.`,
     });
   }
 
   appointment.status = status;
   await appointment.save();
+  await appointment.populate('doctorId', 'name specialization');
 
   appointmentEvents.emit(APPOINTMENT_EVENTS.STATUS_UPDATED, {
     appointmentNo: appointment.appointmentNo,
@@ -240,5 +218,47 @@ export const updateAppointmentStatus = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     appointment,
+  });
+});
+
+export const getDoctorAppointments = asyncHandler(async (req, res) => {
+  const doctorUser = await User.findById(req.user.id).select('-password').lean();
+  if (!doctorUser) {
+    return res.status(401).json({
+      success: false,
+      message: 'Doctor account not found.',
+    });
+  }
+
+  let doctor = doctorUser.doctorId
+    ? await Doctor.findById(doctorUser.doctorId).lean()
+    : null;
+
+  if (!doctor) {
+    doctor = await Doctor.findOne({ name: doctorUser.name }).lean();
+  }
+
+  if (!doctor && req.user.role !== 'admin') {
+    return res.status(404).json({
+      success: false,
+      message: 'Doctor profile not linked to this account.',
+    });
+  }
+
+  const filter = doctor ? { doctorId: doctor._id } : {};
+  if (req.query.status && APPOINTMENT_STATUSES.includes(req.query.status)) {
+    filter.status = req.query.status;
+  }
+
+  const appointments = await Appointment.find(filter)
+    .populate('patientId', 'name email phone')
+    .populate('doctorId', 'name specialization')
+    .sort({ date: 1, timeSlot: 1 })
+    .lean();
+
+  return res.status(200).json({
+    success: true,
+    doctor,
+    appointments,
   });
 });

@@ -25,6 +25,8 @@ export const errorHandler = (err, req, res, next) => {
   } else if (err.name === 'CastError') {
     statusCode = 400;
     message = 'Invalid resource identifier.';
+  } else if (statusCode >= 500) {
+    message = 'Internal server error';
   }
 
   res.status(statusCode).json({

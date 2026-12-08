@@ -46,6 +46,7 @@ export default function LoginPage() {
       mode,
       name,
       email,
+      phone,
       password,
       confirmPassword,
     });
@@ -204,13 +205,16 @@ export default function LoginPage() {
                   <FormInput
                     id="auth-phone"
                     name="phone"
-                    label="Phone Number (optional)"
+                    label="Phone Number"
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+91 98765 43210"
+                    placeholder="9876543210"
                     icon={Phone}
+                    error={fieldErrors.phone}
+                    helperText="10-digit mobile number"
                     autoComplete="tel"
+                    required
                   />
                 </>
               )}

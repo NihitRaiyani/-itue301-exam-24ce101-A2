@@ -19,6 +19,17 @@ import { bookAppointment, fetchBookedSlots } from '../services/appointmentServic
 import { formatDateDDMMYYYY, getTodayDateInputValue } from '../utils/dateUtils';
 import { calculatePayableFee, formatRupees } from '../utils/feeUtils';
 
+const ALLOWED_TIME_SLOTS = [
+  '09:00',
+  '09:30',
+  '10:00',
+  '10:30',
+  '11:00',
+  '11:30',
+  '12:00',
+  '12:30',
+];
+
 export default function BookAppointmentPage() {
   const todayStr = getTodayDateInputValue();
 
@@ -30,7 +41,6 @@ export default function BookAppointmentPage() {
   const [date, setDate] = useState(todayStr);
   const [timeSlot, setTimeSlot] = useState('');
   const [visitType, setVisitType] = useState('in-person');
-  const [notes, setNotes] = useState('');
 
   const [bookedSlots, setBookedSlots] = useState([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
@@ -46,8 +56,9 @@ export default function BookAppointmentPage() {
       const data = await fetchDoctors();
       const list = data?.doctors || [];
       setDoctors(list);
-      if (list.length > 0 && !selectedDoctorId) {
-        setSelectedDoctorId(list[0]._id);
+      const firstAvailable = list.find((d) => d.isAvailable !== false) || list[0];
+      if (firstAvailable && !selectedDoctorId) {
+        setSelectedDoctorId(firstAvailable._id);
       }
     } catch (err) {
       setDoctorsError(err.message || 'Could not load clinic doctors.');
@@ -106,7 +117,6 @@ export default function BookAppointmentPage() {
   const handleBookAnother = () => {
     setConfirmedAppointment(null);
     setTimeSlot('');
-    setNotes('');
     setSubmitError('');
   };
 
@@ -116,6 +126,10 @@ export default function BookAppointmentPage() {
 
     if (!selectedDoctor) {
       setSubmitError('Please select a doctor.');
+      return;
+    }
+    if (selectedDoctor.isAvailable === false) {
+      setSubmitError('Selected doctor is currently unavailable.');
       return;
     }
     if (!date) {
@@ -134,7 +148,6 @@ export default function BookAppointmentPage() {
         date,
         timeSlot,
         visitType,
-        notes,
       });
       setConfirmedAppointment(res.appointment);
       setBookedSlots((prev) => [...prev, timeSlot]);
@@ -196,7 +209,7 @@ export default function BookAppointmentPage() {
               <div>
                 <p className="text-xs text-[#94A3B8]">Doctor</p>
                 <p className="text-sm font-semibold text-[#F8FAFC] mt-0.5">
-                  {confirmedAppointment.doctorName}
+                  {confirmedAppointment.doctorId?.name || selectedDoctor?.name}
                 </p>
               </div>
               <div>
@@ -282,25 +295,29 @@ export default function BookAppointmentPage() {
                   </div>
                 ) : doctors.length === 0 ? (
                   <p className="text-sm text-[#94A3B8] py-4">
-                    No active doctors found in the database. Run the backend seed script or add
-                    doctor records to begin booking.
+                    No doctors found in the database. Run the backend seed script to populate
+                    doctors.
                   </p>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {doctors.map((doctor) => {
                       const isSelected = doctor._id === selectedDoctorId;
+                      const unavailable = doctor.isAvailable === false;
                       return (
                         <button
                           key={doctor._id}
                           type="button"
+                          disabled={unavailable}
                           onClick={() => {
                             setSelectedDoctorId(doctor._id);
                             setTimeSlot('');
                           }}
-                          className={`text-left rounded-2xl p-4 border transition-all cursor-pointer ${
-                            isSelected
-                              ? 'bg-indigo-500/20 border-[#6366F1] shadow-md shadow-indigo-500/10'
-                              : 'bg-white/[0.04] border-white/10 hover:bg-white/[0.08] hover:border-white/20'
+                          className={`text-left rounded-2xl p-4 border transition-all ${
+                            unavailable
+                              ? 'bg-white/[0.02] border-white/5 opacity-55 cursor-not-allowed'
+                              : isSelected
+                                ? 'bg-indigo-500/20 border-[#6366F1] shadow-md shadow-indigo-500/10 cursor-pointer'
+                                : 'bg-white/[0.04] border-white/10 hover:bg-white/[0.08] hover:border-white/20 cursor-pointer'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2">
@@ -309,7 +326,7 @@ export default function BookAppointmentPage() {
                                 {doctor.name}
                               </p>
                               <p className="text-xs text-[#22D3EE] mt-0.5">
-                                {doctor.specialty}
+                                {doctor.specialization}
                               </p>
                             </div>
                             <span className="text-sm font-semibold text-[#F8FAFC]">
@@ -317,7 +334,7 @@ export default function BookAppointmentPage() {
                             </span>
                           </div>
                           <p className="text-xs text-[#94A3B8] mt-2">
-                            {doctor.department} · {doctor.experienceYears} yrs exp
+                            {unavailable ? 'Currently unavailable' : 'Available for booking'}
                           </p>
                         </button>
                       );
@@ -409,7 +426,7 @@ export default function BookAppointmentPage() {
 
                   {selectedDoctor ? (
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                      {(selectedDoctor.availableSlots || []).map((slot) => {
+                      {ALLOWED_TIME_SLOTS.map((slot) => {
                         const isTaken = bookedSlots.includes(slot);
                         const isActive = timeSlot === slot;
                         return (
@@ -432,25 +449,8 @@ export default function BookAppointmentPage() {
                       })}
                     </div>
                   ) : (
-                    <p className="text-xs text-[#94A3B8]">Select a doctor to view slots.</p>
+                    <p className="text-xs text-[#94A3B8]">Select an available doctor to view slots.</p>
                   )}
-                </div>
-
-                <div className="space-y-1.5 pt-1">
-                  <label
-                    htmlFor="visit-notes"
-                    className="block text-sm font-medium text-[#E2E8F0]"
-                  >
-                    Reason for Visit (optional)
-                  </label>
-                  <textarea
-                    id="visit-notes"
-                    rows={2}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Briefly describe symptoms or questions for the doctor..."
-                    className="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm resize-none"
-                  />
                 </div>
               </GlassCard>
             </div>

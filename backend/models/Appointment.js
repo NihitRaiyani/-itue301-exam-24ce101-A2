@@ -1,5 +1,18 @@
 import mongoose from 'mongoose';
 
+export const ALLOWED_TIME_SLOTS = [
+  '09:00',
+  '09:30',
+  '10:00',
+  '10:30',
+  '11:00',
+  '11:30',
+  '12:00',
+  '12:30',
+];
+
+export const VISIT_TYPES = ['in-person', 'video'];
+
 export const APPOINTMENT_STATUSES = [
   'booked',
   'checked-in',
@@ -7,8 +20,6 @@ export const APPOINTMENT_STATUSES = [
   'completed',
   'cancelled',
 ];
-
-export const VISIT_TYPES = ['in-person', 'video'];
 
 const appointmentSchema = new mongoose.Schema(
   {
@@ -18,50 +29,45 @@ const appointmentSchema = new mongoose.Schema(
       unique: true,
       trim: true,
     },
-    patient: {
+    patientId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
+      required: [true, 'Patient reference is required'],
     },
-    doctor: {
+    doctorId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Doctor',
-      required: true,
-    },
-    doctorName: {
-      type: String,
-      required: true,
-      trim: true,
+      required: [true, 'Doctor reference is required'],
     },
     date: {
-      type: String,
+      type: Date,
       required: [true, 'Appointment date is required'],
-      match: [/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format'],
     },
     timeSlot: {
       type: String,
       required: [true, 'Time slot is required'],
-      trim: true,
+      enum: {
+        values: ALLOWED_TIME_SLOTS,
+        message: 'Time slot must be one of the allowed clinic slots',
+      },
     },
     visitType: {
       type: String,
-      enum: VISIT_TYPES,
-      required: [true, 'Visit type is required'],
+      enum: {
+        values: VISIT_TYPES,
+        message: 'Visit type must be in-person or video',
+      },
+      default: 'in-person',
+    },
+    fee: {
+      type: Number,
+      required: true,
+      min: [0, 'Fee cannot be negative'],
     },
     status: {
       type: String,
       enum: APPOINTMENT_STATUSES,
       default: 'booked',
-    },
-    fee: {
-      type: Number,
-      required: true,
-      min: 0,
-    },
-    notes: {
-      type: String,
-      trim: true,
-      default: '',
     },
   },
   {
@@ -69,8 +75,9 @@ const appointmentSchema = new mongoose.Schema(
   }
 );
 
+// Compound slot uniqueness excluding cancelled appointments so cancelled slots become available again
 appointmentSchema.index(
-  { doctor: 1, date: 1, timeSlot: 1 },
+  { doctorId: 1, date: 1, timeSlot: 1 },
   {
     unique: true,
     partialFilterExpression: {
@@ -79,7 +86,7 @@ appointmentSchema.index(
   }
 );
 
-appointmentSchema.index({ patient: 1, date: -1 });
+appointmentSchema.index({ patientId: 1, date: -1 });
 
 const Appointment = mongoose.model('Appointment', appointmentSchema);
 export default Appointment;

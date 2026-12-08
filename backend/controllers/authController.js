@@ -5,25 +5,25 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 
 const signToken = (user) =>
   jwt.sign({ id: user._id, role: user.role }, env.JWT_SECRET, {
-    expiresIn: env.JWT_EXPIRES_IN,
+    expiresIn: env.JWT_EXPIRES_IN || '1h',
   });
 
 const serializeUser = (user) => ({
   id: user._id,
   name: user.name,
   email: user.email,
+  phone: user.phone,
   role: user.role,
-  phone: user.phone || '',
-  doctorProfile: user.doctorProfile || null,
+  doctorId: user.doctorId || null,
 });
 
 export const register = asyncHandler(async (req, res) => {
-  const { name, email, password, phone } = req.body;
+  const { name, email, password, phone } = req.body || {};
 
-  if (!name || !email || !password) {
+  if (!name || !email || !password || !phone) {
     return res.status(400).json({
       success: false,
-      message: 'Name, email, and password are required.',
+      message: 'Name, email, password, and 10-digit phone number are required.',
     });
   }
 
@@ -36,11 +36,12 @@ export const register = asyncHandler(async (req, res) => {
     });
   }
 
+  // Always assign role 'patient' and ignore any role submitted by client
   const user = await User.create({
     name: String(name).trim(),
     email: normalizedEmail,
     password: String(password),
-    phone: phone ? String(phone).trim() : '',
+    phone: String(phone).trim(),
     role: 'patient',
   });
 
@@ -54,7 +55,7 @@ export const register = asyncHandler(async (req, res) => {
 });
 
 export const login = asyncHandler(async (req, res) => {
-  const { email, password } = req.body;
+  const { email, password } = req.body || {};
 
   if (!email || !password) {
     return res.status(400).json({
@@ -83,8 +84,16 @@ export const login = asyncHandler(async (req, res) => {
 });
 
 export const getCurrentUser = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user.id).select('-password');
+  if (!user) {
+    return res.status(401).json({
+      success: false,
+      message: 'User account not found.',
+    });
+  }
+
   return res.status(200).json({
     success: true,
-    user: serializeUser(req.user),
+    user: serializeUser(user),
   });
 });

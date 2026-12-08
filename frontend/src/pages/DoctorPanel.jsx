@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   AlertCircle,
+  ArrowRight,
   Calendar,
   Clock,
   RefreshCw,
@@ -20,13 +21,19 @@ import {
 import { formatDateDDMMYYYY } from '../utils/dateUtils';
 import { formatRupees } from '../utils/feeUtils';
 
-const MANAGEABLE_STATUSES = [
+const FILTER_STATUSES = [
   'booked',
   'checked-in',
   'in-consultation',
   'completed',
   'cancelled',
 ];
+
+const NEXT_STATUS_MAP = {
+  booked: 'checked-in',
+  'checked-in': 'in-consultation',
+  'in-consultation': 'completed',
+};
 
 export default function DoctorPanel() {
   const { user } = useAuth();
@@ -36,7 +43,7 @@ export default function DoctorPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [updatingNo, setUpdatingNo] = useState('');
+  const [updatingId, setUpdatingId] = useState('');
   const [updateError, setUpdateError] = useState('');
 
   const loadDoctorQueue = async () => {
@@ -57,25 +64,24 @@ export default function DoctorPanel() {
     loadDoctorQueue();
   }, []);
 
-  const handleStatusChange = async (appointmentNo, nextStatus) => {
+  const handleAdvanceStatus = async (appointmentId, nextStatus) => {
+    if (!nextStatus) return;
     setUpdateError('');
-    setUpdatingNo(appointmentNo);
+    setUpdatingId(appointmentId);
     try {
-      const res = await updateAppointmentStatus(appointmentNo, nextStatus);
+      const res = await updateAppointmentStatus(appointmentId, nextStatus);
       const updated = res?.appointment;
       if (updated) {
         setAppointments((prev) =>
           prev.map((item) =>
-            item.appointmentNo === appointmentNo
-              ? { ...item, status: updated.status }
-              : item
+            item._id === appointmentId ? { ...item, status: updated.status } : item
           )
         );
       }
     } catch (err) {
       setUpdateError(err.message || 'Status update failed.');
     } finally {
-      setUpdatingNo('');
+      setUpdatingId('');
     }
   };
 
@@ -96,9 +102,7 @@ export default function DoctorPanel() {
               {doctorProfile?.name || user?.name || 'Doctor Panel'}
             </h1>
             <p className="text-sm text-[#94A3B8] mt-1">
-              {doctorProfile
-                ? `${doctorProfile.specialty} · ${doctorProfile.department}`
-                : 'Manage patient queue and update appointment statuses.'}
+              {doctorProfile?.specialization || 'Manage patient queue and update appointment statuses.'}
             </p>
           </div>
 
@@ -112,7 +116,6 @@ export default function DoctorPanel() {
           </button>
         </header>
 
-        {/* Appointment Management Placeholder & Status Filter Bar */}
         <GlassCard className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 border border-indigo-400/25 text-[#818CF8]">
@@ -123,14 +126,13 @@ export default function DoctorPanel() {
                 Appointment Status Management
               </h2>
               <p className="text-xs text-[#94A3B8] mt-0.5">
-                Transition patient visits from Booked through Checked-in, In-consultation, and
-                Completed. Extended queue controls arrive in Phase 2.
+                Forward-only status flow: Booked → Checked-in → In-consultation → Completed.
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap gap-1.5">
-            {['all', ...MANAGEABLE_STATUSES].map((key) => {
+            {['all', ...FILTER_STATUSES].map((key) => {
               const active = statusFilter === key;
               return (
                 <button
@@ -186,12 +188,12 @@ export default function DoctorPanel() {
         ) : (
           <div className="space-y-3">
             {visibleAppointments.map((appt) => {
-              const isLocked = appt.status === 'completed' || appt.status === 'cancelled';
-              const isUpdating = updatingNo === appt.appointmentNo;
+              const nextStatus = NEXT_STATUS_MAP[appt.status];
+              const isUpdating = updatingId === appt._id;
 
               return (
                 <GlassCard
-                  key={appt.appointmentNo}
+                  key={appt._id || appt.appointmentNo}
                   className="flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                 >
                   <div className="space-y-2 min-w-0">
@@ -211,7 +213,7 @@ export default function DoctorPanel() {
                     <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-[#E2E8F0]">
                       <span className="inline-flex items-center gap-1.5 font-medium">
                         <User className="h-4 w-4 text-[#818CF8]" aria-hidden="true" />
-                        <span>{appt.patient?.name || 'Patient'}</span>
+                        <span>{appt.patientId?.name || 'Patient'}</span>
                       </span>
                       <span className="inline-flex items-center gap-1.5 text-[#94A3B8]">
                         <Calendar className="h-4 w-4 text-[#22D3EE]" aria-hidden="true" />
@@ -227,33 +229,23 @@ export default function DoctorPanel() {
                     </div>
                   </div>
 
-                  {/* Status Update Interface */}
+                  {/* Forward-Only Status Update Action */}
                   <div className="flex items-center gap-3 shrink-0">
-                    <label
-                      htmlFor={`status-${appt.appointmentNo}`}
-                      className="text-xs font-medium text-[#94A3B8]"
-                    >
-                      Update Status
-                    </label>
-                    <select
-                      id={`status-${appt.appointmentNo}`}
-                      value={appt.status}
-                      disabled={isLocked || isUpdating}
-                      onChange={(e) =>
-                        handleStatusChange(appt.appointmentNo, e.target.value)
-                      }
-                      className="glass-input rounded-xl px-3 py-2 text-xs sm:text-sm min-h-[40px] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                    >
-                      {MANAGEABLE_STATUSES.map((statusOpt) => (
-                        <option
-                          key={statusOpt}
-                          value={statusOpt}
-                          className="bg-[#101827] text-[#F8FAFC]"
-                        >
-                          {statusOpt}
-                        </option>
-                      ))}
-                    </select>
+                    {nextStatus ? (
+                      <button
+                        type="button"
+                        disabled={isUpdating}
+                        onClick={() => handleAdvanceStatus(appt._id, nextStatus)}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#6366F1] hover:bg-[#5558E8] text-white transition-colors min-h-[40px] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        <span>{isUpdating ? 'Updating...' : `Mark ${nextStatus}`}</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    ) : (
+                      <span className="text-xs text-[#94A3B8] italic">
+                        No further transitions
+                      </span>
+                    )}
                   </div>
                 </GlassCard>
               );

@@ -1,25 +1,27 @@
 import { Router } from 'express';
 import {
-  cancelMyAppointment,
+  cancelAppointment,
   createAppointment,
   getDoctorAppointments,
   getDoctorBookedSlots,
   getMyAppointments,
   updateAppointmentStatus,
 } from '../controllers/appointmentController.js';
-import { authenticate, requireDatabase, requireRole } from '../middleware/authMiddleware.js';
+import { authGuard, requireDatabase } from '../middleware/authGuard.js';
+import { authorize } from '../middleware/authorize.js';
+import { validateAppointment } from '../middleware/validateAppointment.js';
 
 const router = Router();
 
 router.use(requireDatabase);
-router.use(authenticate);
+router.use(authGuard);
 
 router.get('/slots', getDoctorBookedSlots);
-router.get('/my', getMyAppointments);
-router.post('/', createAppointment);
-router.patch('/:appointmentNo/cancel', cancelMyAppointment);
+router.get('/my', authorize('patient'), getMyAppointments);
+router.get('/doctor', authorize('doctor', 'admin'), getDoctorAppointments);
 
-router.get('/doctor', requireRole('doctor'), getDoctorAppointments);
-router.patch('/:appointmentNo/status', requireRole('doctor'), updateAppointmentStatus);
+router.post('/', authorize('patient'), validateAppointment, createAppointment);
+router.patch('/:id/cancel', authorize('patient'), cancelAppointment);
+router.patch('/:id/status', authorize('doctor', 'admin'), updateAppointmentStatus);
 
 export default router;

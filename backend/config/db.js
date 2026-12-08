@@ -1,9 +1,13 @@
 import mongoose from 'mongoose';
 import env from './env.js';
 
-export const connectDB = async () => {
+export const connectDB = async (uri = env.MONGO_URI) => {
+  if (!uri) {
+    throw new Error('MONGO_URI environment variable is not configured.');
+  }
+
   try {
-    const conn = await mongoose.connect(env.MONGO_URI, {
+    const conn = await mongoose.connect(uri, {
       serverSelectionTimeoutMS: 5000,
     });
     console.log(`MongoDB connected: ${conn.connection.host}/${conn.connection.name}`);

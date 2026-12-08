@@ -1,15 +1,21 @@
 import crypto from 'node:crypto';
-import Appointment, { APPOINTMENT_STATUSES } from '../models/Appointment.js';
+import Appointment from '../models/Appointment.js';
 
-export const generateAppointmentNo = (dateStr) => {
-  const compactDate = (dateStr || new Date().toISOString().slice(0, 10)).replace(/-/g, '');
-  const suffix = crypto.randomInt(1000, 9999);
-  return `MS-${compactDate}-${suffix}`;
+const FORWARD_TRANSITIONS = {
+  booked: 'checked-in',
+  'checked-in': 'in-consultation',
+  'in-consultation': 'completed',
+};
+
+export const generateAppointmentNo = () => {
+  const timestamp = Date.now();
+  const randomDigits = crypto.randomInt(100, 1000);
+  return `MS${timestamp}${randomDigits}`;
 };
 
 export const isSlotBooked = async ({ doctorId, date, timeSlot }) => {
   const existing = await Appointment.findOne({
-    doctor: doctorId,
+    doctorId,
     date,
     timeSlot,
     status: { $ne: 'cancelled' },
@@ -19,7 +25,7 @@ export const isSlotBooked = async ({ doctorId, date, timeSlot }) => {
 
 export const getBookedSlotsForDoctorDate = async ({ doctorId, date }) => {
   const rows = await Appointment.find({
-    doctor: doctorId,
+    doctorId,
     date,
     status: { $ne: 'cancelled' },
   })
@@ -29,9 +35,8 @@ export const getBookedSlotsForDoctorDate = async ({ doctorId, date }) => {
   return rows.map((row) => row.timeSlot);
 };
 
-export const isValidStatusTransition = (currentStatus, nextStatus) => {
-  if (!APPOINTMENT_STATUSES.includes(nextStatus)) return false;
-  if (currentStatus === nextStatus) return true;
-  if (currentStatus === 'cancelled' || currentStatus === 'completed') return false;
-  return true;
-};
+export const isValidForwardTransition = (currentStatus, nextStatus) =>
+  FORWARD_TRANSITIONS[currentStatus] === nextStatus;
+
+export const getNextAllowedStatus = (currentStatus) =>
+  FORWARD_TRANSITIONS[currentStatus] || null;

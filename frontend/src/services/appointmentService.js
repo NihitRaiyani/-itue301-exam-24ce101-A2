@@ -13,8 +13,8 @@ export const bookAppointment = (payload) =>
 
 export const fetchMyAppointments = () => apiRequest('/appointments/my');
 
-export const cancelAppointment = (appointmentNo) =>
-  apiRequest(`/appointments/${encodeURIComponent(appointmentNo)}/cancel`, {
+export const cancelAppointment = (appointmentId) =>
+  apiRequest(`/appointments/${encodeURIComponent(appointmentId)}/cancel`, {
     method: 'PATCH',
   });
 
@@ -23,15 +23,12 @@ export const fetchDoctorAppointments = (filters = {}) => {
   if (filters.status && filters.status !== 'all') {
     params.set('status', filters.status);
   }
-  if (filters.date) {
-    params.set('date', filters.date);
-  }
   const qs = params.toString();
   return apiRequest(`/appointments/doctor${qs ? `?${qs}` : ''}`);
 };
 
-export const updateAppointmentStatus = (appointmentNo, status) =>
-  apiRequest(`/appointments/${encodeURIComponent(appointmentNo)}/status`, {
+export const updateAppointmentStatus = (appointmentId, status) =>
+  apiRequest(`/appointments/${encodeURIComponent(appointmentId)}/status`, {
     method: 'PATCH',
     body: { status },
   });

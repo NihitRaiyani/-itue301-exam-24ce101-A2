@@ -24,17 +24,18 @@ const userSchema = new mongoose.Schema(
       minlength: [6, 'Password must be at least 6 characters'],
       select: false,
     },
-    role: {
-      type: String,
-      enum: ['patient', 'doctor'],
-      default: 'patient',
-    },
     phone: {
       type: String,
+      required: [true, 'Phone number is required'],
       trim: true,
-      default: '',
+      match: [/^\d{10}$/, 'Phone number must be exactly 10 digits'],
     },
-    doctorProfile: {
+    role: {
+      type: String,
+      enum: ['patient', 'doctor', 'admin'],
+      default: 'patient',
+    },
+    doctorId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Doctor',
       default: null,

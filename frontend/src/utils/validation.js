@@ -1,8 +1,11 @@
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_REGEX = /^\d{10}$/;
 
 export const isValidEmail = (email) => EMAIL_REGEX.test(String(email || '').trim());
 
-export const validateAuthForm = ({ mode, name, email, password, confirmPassword }) => {
+export const isValidPhone = (phone) => PHONE_REGEX.test(String(phone || '').trim());
+
+export const validateAuthForm = ({ mode, name, email, phone, password, confirmPassword }) => {
   const errors = {};
 
   if (mode === 'register') {
@@ -11,6 +14,13 @@ export const validateAuthForm = ({ mode, name, email, password, confirmPassword 
       errors.name = 'Full name is required.';
     } else if (trimmedName.length < 2) {
       errors.name = 'Name must be at least 2 characters.';
+    }
+
+    const trimmedPhone = String(phone || '').trim();
+    if (!trimmedPhone) {
+      errors.phone = '10-digit phone number is required.';
+    } else if (!isValidPhone(trimmedPhone)) {
+      errors.phone = 'Enter a valid 10-digit phone number.';
     }
   }
 

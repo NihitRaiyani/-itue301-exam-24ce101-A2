@@ -42,17 +42,18 @@ export default function MyAppointmentsPage() {
   }, []);
 
   const handleCancel = async (appointmentNo) => {
+    const target = appointments.find((item) => item.appointmentNo === appointmentNo);
+    if (!target) return;
+
     setActionError('');
     setCancellingNo(appointmentNo);
     try {
-      const res = await cancelAppointment(appointmentNo);
+      const res = await cancelAppointment(target._id);
       const updated = res?.appointment;
       if (updated) {
         setAppointments((prev) =>
           prev.map((item) =>
-            item.appointmentNo === appointmentNo
-              ? { ...item, status: updated.status }
-              : item
+            item._id === target._id ? { ...item, status: updated.status } : item
           )
         );
       }
@@ -192,9 +193,9 @@ export default function MyAppointmentsPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredAppointments.map((appt) => (
               <AppointmentCard
-                key={appt.appointmentNo}
+                key={appt._id || appt.appointmentNo}
                 appointmentNo={appt.appointmentNo}
-                doctorName={appt.doctorName}
+                doctorName={appt.doctorId?.name || appt.doctorName || 'Doctor'}
                 date={appt.date}
                 timeSlot={appt.timeSlot}
                 visitType={appt.visitType}
