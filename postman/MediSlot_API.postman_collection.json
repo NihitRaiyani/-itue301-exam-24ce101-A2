@@ -9,11 +9,26 @@
     { "key": "patientToken", "value": "" },
     { "key": "doctorToken", "value": "" },
     { "key": "doctorId", "value": "" },
-    { "key": "appointmentId", "value": "" }
+    { "key": "appointmentId", "value": "" },
+    { "key": "testEmail", "value": "nihit.postman@example.com" }
   ],
   "item": [
     {
       "name": "1. Health Check",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200 and DB is connected', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().database).to.eql('connected');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
       "request": {
         "method": "GET",
         "url": "{{baseUrl}}/health"
@@ -21,23 +36,14 @@
     },
     {
       "name": "2. Register Patient",
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"name\": \"Nihit Raiyani\",\n  \"email\": \"nihit.postman@example.com\",\n  \"phone\": \"9876543210\",\n  \"password\": \"Password@123\"\n}"
-        },
-        "url": "{{baseUrl}}/auth/register"
-      }
-    },
-    {
-      "name": "3. Login Patient",
       "event": [
         {
           "listen": "test",
           "script": {
             "exec": [
+              "pm.test('Registered (201) or already exists (409)', () => {",
+              "  pm.expect([201, 409]).to.include(pm.response.code);",
+              "});",
               "const json = pm.response.json();",
               "if (json.token) pm.collectionVariables.set('patientToken', json.token);"
             ],
@@ -50,7 +56,35 @@
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"email\": \"nihit.postman@example.com\",\n  \"password\": \"Password@123\"\n}"
+          "raw": "{\n  \"name\": \"Nihit Raiyani\",\n  \"email\": \"{{testEmail}}\",\n  \"phone\": \"9876543210\",\n  \"password\": \"Password@123\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/register"
+      }
+    },
+    {
+      "name": "3. Login Patient",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Patient login returns 200 and JWT', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().token).to.be.a('string');",
+              "});",
+              "const json = pm.response.json();",
+              "if (json.token) pm.collectionVariables.set('patientToken', json.token);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"Password@123\"\n}"
         },
         "url": "{{baseUrl}}/auth/login"
       }
@@ -62,6 +96,10 @@
           "listen": "test",
           "script": {
             "exec": [
+              "pm.test('Doctor login returns 200 and doctor role', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().user.role).to.eql('doctor');",
+              "});",
               "const json = pm.response.json();",
               "if (json.token) pm.collectionVariables.set('doctorToken', json.token);"
             ],
@@ -86,6 +124,10 @@
           "listen": "test",
           "script": {
             "exec": [
+              "pm.test('Status 200 and X-Cache header present', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(['MISS', 'HIT']).to.include(pm.response.headers.get('X-Cache'));",
+              "});",
               "const json = pm.response.json();",
               "const doc = (json.doctors || []).find(d => d.isAvailable);",
               "if (doc) pm.collectionVariables.set('doctorId', doc._id);"
@@ -106,6 +148,10 @@
           "listen": "test",
           "script": {
             "exec": [
+              "pm.test('Booked appointment returns 201 and MS appointmentNo', () => {",
+              "  pm.response.to.have.status(201);",
+              "  pm.expect(pm.response.json().appointment.appointmentNo).to.match(/^MS/);",
+              "});",
               "const json = pm.response.json();",
               "if (json.appointment) pm.collectionVariables.set('appointmentId', json.appointment._id);"
             ],
@@ -121,13 +167,26 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"date\": \"2026-12-20\",\n  \"timeSlot\": \"10:00\",\n  \"visitType\": \"video\"\n}"
+          "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"date\": \"2026-12-22\",\n  \"timeSlot\": \"10:00\",\n  \"visitType\": \"video\"\n}"
         },
         "url": "{{baseUrl}}/appointments"
       }
     },
     {
       "name": "7. Double-Book Same Slot (409 Conflict)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Double-booked slot returns 409 Conflict', () => {",
+              "  pm.response.to.have.status(409);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
       "request": {
         "method": "POST",
         "header": [
@@ -136,13 +195,27 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"date\": \"2026-12-20\",\n  \"timeSlot\": \"10:00\",\n  \"visitType\": \"in-person\"\n}"
+          "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"date\": \"2026-12-22\",\n  \"timeSlot\": \"10:00\",\n  \"visitType\": \"in-person\"\n}"
         },
         "url": "{{baseUrl}}/appointments"
       }
     },
     {
       "name": "8. Get My Appointments",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Patient appointments retrieved (200)', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().appointments).to.be.an('array');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
       "request": {
         "method": "GET",
         "header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
@@ -150,15 +223,49 @@
       }
     },
     {
-      "name": "9. Cancel Appointment",
+      "name": "9. Update Appointment Status (Doctor Only)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Doctor updates status forward-only (200)', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().appointment.status).to.eql('checked-in');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
       "request": {
         "method": "PATCH",
-        "header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
-        "url": "{{baseUrl}}/appointments/{{appointmentId}}/cancel"
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{doctorToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"checked-in\"\n}"
+        },
+        "url": "{{baseUrl}}/appointments/{{appointmentId}}/status"
       }
     },
     {
       "name": "10. Update Doctor Availability (Cache Invalidation)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Doctor availability updated (200)', () => {",
+              "  pm.response.to.have.status(200);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
       "request": {
         "method": "PATCH",
         "header": [
@@ -173,18 +280,11 @@
       }
     },
     {
-      "name": "11. Update Appointment Status (Doctor Only)",
+      "name": "11. Cancel Appointment",
       "request": {
         "method": "PATCH",
-        "header": [
-          { "key": "Content-Type", "value": "application/json" },
-          { "key": "Authorization", "value": "Bearer {{doctorToken}}" }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"status\": \"checked-in\"\n}"
-        },
-        "url": "{{baseUrl}}/appointments/{{appointmentId}}/status"
+        "header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
+        "url": "{{baseUrl}}/appointments/{{appointmentId}}/cancel"
       }
     }
   ]
