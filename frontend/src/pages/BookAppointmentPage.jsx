@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth';
 import {
   AlertCircle,
   Calendar,
@@ -31,6 +32,8 @@ const ALLOWED_TIME_SLOTS = [
 ];
 
 export default function BookAppointmentPage() {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
   const todayStr = getTodayDateInputValue();
 
   const [doctors, setDoctors] = useState([]);
@@ -153,6 +156,11 @@ export default function BookAppointmentPage() {
       setBookedSlots((prev) => [...prev, timeSlot]);
       setTimeSlot('');
     } catch (err) {
+      if (err.status === 401) {
+        logout();
+        navigate('/', { replace: true });
+        return;
+      }
       setSubmitError(err.message || 'Booking failed. Please try again.');
     } finally {
       setSubmitting(false);

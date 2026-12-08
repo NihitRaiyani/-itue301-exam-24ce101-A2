@@ -1,76 +1,115 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { AlertCircle, CalendarCheck, CalendarPlus, RefreshCw } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  AlertCircle,
+  CalendarCheck,
+  CalendarPlus,
+  CheckCircle2,
+  Filter,
+  RefreshCw,
+} from 'lucide-react';
 import MainLayout from '../layouts/MainLayout';
 import GlassCard from '../components/GlassCard';
 import AppointmentCard from '../components/AppointmentCard';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { useAuth } from '../hooks/useAuth';
 import { cancelAppointment, fetchMyAppointments } from '../services/appointmentService';
 
-const STATUS_FILTERS = [
-  { key: 'all', label: 'All' },
-  { key: 'booked', label: 'Booked' },
-  { key: 'checked-in', label: 'Checked-in' },
-  { key: 'in-consultation', label: 'In-consultation' },
-  { key: 'completed', label: 'Completed' },
-  { key: 'cancelled', label: 'Cancelled' },
+const STATUS_OPTIONS = [
+  { value: 'all', label: 'All' },
+  { value: 'booked', label: 'booked' },
+  { value: 'checked-in', label: 'checked-in' },
+  { value: 'in-consultation', label: 'in-consultation' },
+  { value: 'completed', label: 'completed' },
+  { value: 'cancelled', label: 'cancelled' },
+];
+
+const VISIT_TYPE_OPTIONS = [
+  { value: 'all', label: 'All' },
+  { value: 'in-person', label: 'in-person' },
+  { value: 'video', label: 'video' },
 ];
 
 export default function MyAppointmentsPage() {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
   const [statusFilter, setStatusFilter] = useState('all');
+  const [visitTypeFilter, setVisitTypeFilter] = useState('all');
+
   const [cancellingNo, setCancellingNo] = useState('');
   const [actionError, setActionError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
 
-  const loadAppointments = async () => {
+  const handleUnauthorized = useCallback(() => {
+    logout();
+    navigate('/', { replace: true });
+  }, [logout, navigate]);
+
+  const loadAppointments = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
       const res = await fetchMyAppointments();
       setAppointments(res?.appointments || []);
     } catch (err) {
-      setError(err.message || 'Unable to load your appointments.');
+      if (err.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+      setError('Unable to load your appointments. Please try again.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [handleUnauthorized]);
 
   useEffect(() => {
     loadAppointments();
-  }, []);
+  }, [loadAppointments]);
 
   const handleCancel = async (appointmentNo) => {
     const target = appointments.find((item) => item.appointmentNo === appointmentNo);
     if (!target) return;
 
     setActionError('');
+    setSuccessMessage('');
     setCancellingNo(appointmentNo);
     try {
       const res = await cancelAppointment(target._id);
       const updated = res?.appointment;
       if (updated) {
         setAppointments((prev) =>
-          prev.map((item) =>
-            item._id === target._id ? { ...item, status: updated.status } : item
-          )
+          prev.map((item) => (item._id === target._id ? updated : item))
+        );
+        setSuccessMessage(
+          `Appointment ${updated.appointmentNo} has been cancelled.`
         );
       }
     } catch (err) {
+      if (err.status === 401) {
+        handleUnauthorized();
+        return;
+      }
       setActionError(err.message || 'Could not cancel appointment.');
     } finally {
       setCancellingNo('');
     }
   };
 
-  // Derived filtered list during render
-  const filteredAppointments =
-    statusFilter === 'all'
-      ? appointments
-      : appointments.filter(
-          (item) => String(item.status).toLowerCase() === statusFilter
-        );
+  // Client-side combined filtering on already-fetched appointments (no extra API call)
+  const filteredAppointments = appointments.filter((item) => {
+    const matchesStatus =
+      statusFilter === 'all' ||
+      String(item.status).toLowerCase() === statusFilter;
+    const matchesVisitType =
+      visitTypeFilter === 'all' ||
+      String(item.visitType).toLowerCase() === visitTypeFilter;
+    return matchesStatus && matchesVisitType;
+  });
 
   return (
     <MainLayout>
@@ -107,28 +146,75 @@ export default function MyAppointmentsPage() {
           </div>
         </header>
 
-        {/* Status Filter Pills */}
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter appointments">
-          {STATUS_FILTERS.map((filter) => {
-            const active = statusFilter === filter.key;
-            return (
-              <button
-                key={filter.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setStatusFilter(filter.key)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-medium border transition-all min-h-[38px] cursor-pointer ${
-                  active
-                    ? 'bg-white/15 border-white/25 text-[#F8FAFC]'
-                    : 'bg-white/[0.04] border-white/10 text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-white/[0.08]'
-                }`}
+        {/* Client-side Combined Dropdown Filters */}
+        <GlassCard padding="sm" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-sm font-medium text-[#E2E8F0]">
+            <Filter className="h-4 w-4 text-[#22D3EE]" aria-hidden="true" />
+            <span>Filter Appointments</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full sm:w-auto">
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="filter-status"
+                className="text-xs font-medium text-[#94A3B8] whitespace-nowrap"
               >
-                {filter.label}
-              </button>
-            );
-          })}
-        </div>
+                Status
+              </label>
+              <select
+                id="filter-status"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="glass-input w-full sm:w-44 rounded-xl px-3 py-2 text-sm min-h-[40px] cursor-pointer"
+              >
+                {STATUS_OPTIONS.map((opt) => (
+                  <option
+                    key={opt.value}
+                    value={opt.value}
+                    className="bg-[#101827] text-[#F8FAFC]"
+                  >
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="filter-visit-type"
+                className="text-xs font-medium text-[#94A3B8] whitespace-nowrap"
+              >
+                Visit type
+              </label>
+              <select
+                id="filter-visit-type"
+                value={visitTypeFilter}
+                onChange={(e) => setVisitTypeFilter(e.target.value)}
+                className="glass-input w-full sm:w-40 rounded-xl px-3 py-2 text-sm min-h-[40px] cursor-pointer"
+              >
+                {VISIT_TYPE_OPTIONS.map((opt) => (
+                  <option
+                    key={opt.value}
+                    value={opt.value}
+                    className="bg-[#101827] text-[#F8FAFC]"
+                  >
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </GlassCard>
+
+        {successMessage && (
+          <div
+            role="status"
+            className="rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-4 py-3 text-sm text-emerald-200 flex items-center gap-2"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{successMessage}</span>
+          </div>
+        )}
 
         {actionError && (
           <div
@@ -149,7 +235,7 @@ export default function MyAppointmentsPage() {
             <div className="flex items-start gap-3 text-rose-200">
               <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <h2 className="text-base font-semibold">Unable to load appointments</h2>
+                <h2 className="text-base font-semibold">Error loading appointments</h2>
                 <p className="text-sm text-rose-200/80 mt-1">{error}</p>
               </div>
             </div>
@@ -169,14 +255,14 @@ export default function MyAppointmentsPage() {
             </div>
             <div className="space-y-1">
               <h2 className="text-lg font-semibold text-[#F8FAFC]">
-                {statusFilter === 'all'
+                {appointments.length === 0
                   ? 'No appointments booked yet'
-                  : `No ${statusFilter} appointments`}
+                  : 'No matching appointments'}
               </h2>
               <p className="text-sm text-[#94A3B8] max-w-md mx-auto">
-                {statusFilter === 'all'
+                {appointments.length === 0
                   ? 'Schedule your first in-person or video consultation with a clinic doctor.'
-                  : 'Switch filters above or schedule a new appointment.'}
+                  : 'Adjust the status or visit type filters above to view other appointments.'}
               </p>
             </div>
             <div>

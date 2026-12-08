@@ -13,36 +13,36 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Suspense fallback={<LoadingSpinner fullScreen label="Loading MediSlot view..." />}>
-          <Routes>
-            <Route path="/" element={<LoginPage />} />
-            <Route
-              path="/book"
-              element={
-                <ProtectedRoute>
-                  <BookAppointmentPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/my-appointments"
-              element={
-                <ProtectedRoute>
-                  <MyAppointmentsPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/doctor"
-              element={
-                <ProtectedRoute allowedRoles={['doctor']}>
+        <Routes>
+          <Route path="/" element={<LoginPage />} />
+          <Route
+            path="/book"
+            element={
+              <ProtectedRoute allowedRoles={['patient']}>
+                <BookAppointmentPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/my-appointments"
+            element={
+              <ProtectedRoute allowedRoles={['patient']}>
+                <MyAppointmentsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/doctor"
+            element={
+              <ProtectedRoute allowedRoles={['doctor']}>
+                <Suspense fallback={<LoadingSpinner fullScreen label="Loading doctor tools…" />}>
                   <DoctorPanel />
-                </ProtectedRoute>
-              }
-            />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </BrowserRouter>
     </AuthProvider>
   );

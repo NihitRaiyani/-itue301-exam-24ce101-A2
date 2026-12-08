@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
   Calendar,
+  CheckCircle2,
   Clock,
   RefreshCw,
   Stethoscope,
@@ -36,7 +38,8 @@ const NEXT_STATUS_MAP = {
 };
 
 export default function DoctorPanel() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
   const [doctorProfile, setDoctorProfile] = useState(null);
   const [appointments, setAppointments] = useState([]);
@@ -45,8 +48,9 @@ export default function DoctorPanel() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [updatingId, setUpdatingId] = useState('');
   const [updateError, setUpdateError] = useState('');
+  const [updateSuccess, setUpdateSuccess] = useState('');
 
-  const loadDoctorQueue = async () => {
+  const loadDoctorQueue = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
@@ -54,19 +58,25 @@ export default function DoctorPanel() {
       setDoctorProfile(res?.doctor || null);
       setAppointments(res?.appointments || []);
     } catch (err) {
+      if (err.status === 401) {
+        logout();
+        navigate('/', { replace: true });
+        return;
+      }
       setError(err.message || 'Unable to load doctor schedule.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [logout, navigate]);
 
   useEffect(() => {
     loadDoctorQueue();
-  }, []);
+  }, [loadDoctorQueue]);
 
   const handleAdvanceStatus = async (appointmentId, nextStatus) => {
     if (!nextStatus) return;
     setUpdateError('');
+    setUpdateSuccess('');
     setUpdatingId(appointmentId);
     try {
       const res = await updateAppointmentStatus(appointmentId, nextStatus);
@@ -77,8 +87,16 @@ export default function DoctorPanel() {
             item._id === appointmentId ? { ...item, status: updated.status } : item
           )
         );
+        setUpdateSuccess(
+          `Appointment ${updated.appointmentNo} updated to "${updated.status}".`
+        );
       }
     } catch (err) {
+      if (err.status === 401) {
+        logout();
+        navigate('/', { replace: true });
+        return;
+      }
       setUpdateError(err.message || 'Status update failed.');
     } finally {
       setUpdatingId('');
@@ -151,6 +169,16 @@ export default function DoctorPanel() {
             })}
           </div>
         </GlassCard>
+
+        {updateSuccess && (
+          <div
+            role="status"
+            className="rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-4 py-3 text-sm text-emerald-200 flex items-center gap-2"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{updateSuccess}</span>
+          </div>
+        )}
 
         {updateError && (
           <div

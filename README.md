@@ -101,6 +101,13 @@ Responses use standard HTTP status codes (`200`, `201`, `400`, `401`, `403`, `40
   - **In-person:** `consultationFee`
   - **Video:** `Math.round(consultationFee * 0.8)` (e.g., ₹500 → ₹400)
 
+## Frontend Bundle-Size Comparison (`DoctorPanel` Lazy Loading)
+
+| Build Mode | Main JS Bundle | DoctorPanel Chunk |
+| :--- | :--- | :--- |
+| Before Lazy Loading (`import DoctorPanel`) | `220.29 kB` (gzip `67.13 kB`) | None (bundled in main) |
+| After Lazy Loading (`React.lazy` + `Suspense`) | `215.06 kB` (gzip `66.91 kB`) | `6.80 kB` (gzip `2.27 kB`) |
+
 ## Seeded Doctors & Doctor Accounts
 
 `npm run seed` seeds 4 doctors (including 1 unavailable doctor) and doctor user accounts (password: `Doctor@123`):
