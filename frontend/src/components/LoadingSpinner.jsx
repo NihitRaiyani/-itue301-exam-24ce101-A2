@@ -19,11 +19,11 @@ export default function LoadingSpinner({
       aria-live="polite"
     >
       <span
-        className={`${spinnerClasses} rounded-full border-white/20 border-t-[#22D3EE] animate-spin`}
+        className={`${spinnerClasses} rounded-full border-white/20 border-t-[#E5C17B] animate-spin`}
         aria-hidden="true"
       />
       {label ? (
-        <span className="text-sm font-medium text-[#94A3B8]">{label}</span>
+        <span className="text-sm font-medium text-[#A1A1AA]">{label}</span>
       ) : (
         <span className="sr-only">Loading</span>
       )}
@@ -32,7 +32,7 @@ export default function LoadingSpinner({
 
   if (fullScreen) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6">
+      <div className="min-h-screen flex items-center justify-center p-6 bg-[#090A0D]">
         {content}
       </div>
     );

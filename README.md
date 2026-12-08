@@ -245,7 +245,9 @@ Responses use standard HTTP status codes (`200`, `201`, `400`, `401`, `403`, `40
 | Build Mode | Main JS Bundle | DoctorPanel Chunk |
 | :--- | :--- | :--- |
 | Before Lazy Loading (`import DoctorPanel`) | `220.29 kB` (gzip `67.13 kB`) | None (bundled in main) |
-| After Lazy Loading (`React.lazy` + `Suspense`) | `215.06 kB` (gzip `66.91 kB`) | `6.80 kB` (gzip `2.27 kB`) |
+| After Lazy Loading (`React.lazy` + `Suspense`) | `215.64 kB` (gzip `66.95 kB`) | `6.83 kB` (gzip `2.25 kB`) |
+
+Verified via Chrome DevTools Protocol (Slow 3G throttling, 2000ms RTT): `0` `DoctorPanel` chunks loaded across `/`, `/book`, and `/my-appointments`, and `DoctorPanel-BfE3me5v.js` (`200`, `2039 ms`) loaded on demand when navigating to `/doctor`.
 
 ---
 

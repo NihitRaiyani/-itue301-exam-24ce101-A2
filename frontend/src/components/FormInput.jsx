@@ -31,16 +31,16 @@ export default function FormInput({
       {label && (
         <label
           htmlFor={inputId}
-          className="block text-sm font-medium text-[#E2E8F0] tracking-tight"
+          className="block text-sm font-medium text-[#E4E4E7] tracking-tight"
         >
           {label}
-          {required && <span className="text-[#22D3EE] ml-1" aria-hidden="true">*</span>}
+          {required && <span className="text-[#E5C17B] ml-1" aria-hidden="true">*</span>}
         </label>
       )}
 
       <div className="relative">
         {Icon && (
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#94A3B8]">
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#A1A1AA]">
             <Icon className="h-4 w-4" aria-hidden="true" />
           </div>
         )}
@@ -71,7 +71,7 @@ export default function FormInput({
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
             aria-label={showPassword ? 'Hide password' : 'Show password'}
-            className="absolute inset-y-0 right-0 flex items-center px-3 text-[#94A3B8] hover:text-[#F8FAFC] transition-colors cursor-pointer"
+            className="absolute inset-y-0 right-0 flex items-center px-3 text-[#A1A1AA] hover:text-[#F6F4EF] transition-colors cursor-pointer"
           >
             {showPassword ? (
               <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -89,7 +89,7 @@ export default function FormInput({
       )}
 
       {!error && helperText && (
-        <p id={helperId} className="text-xs text-[#94A3B8]">
+        <p id={helperId} className="text-xs text-[#A1A1AA]">
           {helperText}
         </p>
       )}

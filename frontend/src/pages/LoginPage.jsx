@@ -83,59 +83,58 @@ export default function LoginPage() {
   return (
     <AuthLayout>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-        {/* Brand & Feature Overview */}
+        {/* Brand & Interactive Feature Highlights */}
         <section className="lg:col-span-6 space-y-6 px-1">
           <div className="inline-flex items-center gap-3">
             <img src={logoUrl} alt="MediSlot" className="h-11 w-11" />
             <div>
-              <span className="block text-xl font-semibold tracking-tight text-[#F8FAFC]">
+              <span className="block text-xl font-semibold tracking-tight text-[#F6F4EF]">
                 MediSlot
               </span>
-              <span className="block text-xs uppercase tracking-widest text-[#22D3EE]">
+              <span className="block text-xs uppercase tracking-widest text-[#E5C17B]">
                 Clinic Appointment System
               </span>
             </div>
           </div>
 
           <div className="space-y-3">
-            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#F8FAFC] leading-tight">
+            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#F6F4EF] leading-tight">
               Effortless clinic scheduling, designed with clarity.
             </h1>
-            <p className="text-sm sm:text-base text-[#94A3B8] leading-relaxed max-w-lg">
+            <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-lg">
               Reserve in-person clinic visits or video consultations with real-time slot
               availability, transparent fee calculation, and instant appointment tracking.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-            <GlassCard padding="sm" className="space-y-1.5">
-              <Stethoscope className="h-4 w-4 text-[#818CF8]" aria-hidden="true" />
-              <p className="text-xs font-semibold text-[#F8FAFC]">Specialist Care</p>
-              <p className="text-xs text-[#94A3B8]">Browse doctors by department & slot.</p>
+            <GlassCard interactive padding="sm" className="space-y-1.5">
+              <Stethoscope className="h-4 w-4 text-[#E5C17B]" aria-hidden="true" />
+              <p className="text-xs font-semibold text-[#F6F4EF]">Specialist Care</p>
+              <p className="text-xs text-[#A1A1AA]">Browse doctors by specialization &amp; slot.</p>
             </GlassCard>
 
-            <GlassCard padding="sm" className="space-y-1.5">
-              <Video className="h-4 w-4 text-[#22D3EE]" aria-hidden="true" />
-              <p className="text-xs font-semibold text-[#F8FAFC]">Video Visits</p>
-              <p className="text-xs text-[#94A3B8]">20% telehealth fee reduction applied live.</p>
+            <GlassCard interactive padding="sm" className="space-y-1.5">
+              <Video className="h-4 w-4 text-emerald-300" aria-hidden="true" />
+              <p className="text-xs font-semibold text-[#F6F4EF]">Video Visits</p>
+              <p className="text-xs text-[#A1A1AA]">20% telehealth fee reduction applied live.</p>
             </GlassCard>
 
-            <GlassCard padding="sm" className="space-y-1.5">
-              <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-              <p className="text-xs font-semibold text-[#F8FAFC]">Role Protected</p>
-              <p className="text-xs text-[#94A3B8]">Dedicated patient & doctor portals.</p>
+            <GlassCard interactive padding="sm" className="space-y-1.5">
+              <ShieldCheck className="h-4 w-4 text-[#E5C17B]" aria-hidden="true" />
+              <p className="text-xs font-semibold text-[#F6F4EF]">Role Protected</p>
+              <p className="text-xs text-[#A1A1AA]">Dedicated patient &amp; doctor portals.</p>
             </GlassCard>
           </div>
         </section>
 
-        {/* Auth Glass Panel */}
+        {/* Smoked Glass Auth Panel */}
         <section className="lg:col-span-6">
           <GlassCard padding="lg" className="w-full max-w-md mx-auto">
-            {/* Segmented Mode Switcher */}
             <div
               role="tablist"
               aria-label="Authentication mode"
-              className="grid grid-cols-2 p-1 rounded-xl bg-white/[0.05] border border-white/10 mb-6"
+              className="grid grid-cols-2 p-1 rounded-xl bg-white/[0.04] border border-white/10 mb-6"
             >
               <button
                 type="button"
@@ -144,8 +143,8 @@ export default function LoginPage() {
                 onClick={() => switchMode('login')}
                 className={`py-2 rounded-lg text-sm font-medium transition-all min-h-[40px] cursor-pointer ${
                   mode === 'login'
-                    ? 'bg-white/15 text-[#F8FAFC] shadow-sm'
-                    : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                    ? 'bg-[#E5C17B]/20 text-[#F6F4EF] border border-[#E5C17B]/35 shadow-sm'
+                    : 'text-[#A1A1AA] hover:text-[#F6F4EF] border border-transparent'
                 }`}
               >
                 Sign In
@@ -157,8 +156,8 @@ export default function LoginPage() {
                 onClick={() => switchMode('register')}
                 className={`py-2 rounded-lg text-sm font-medium transition-all min-h-[40px] cursor-pointer ${
                   mode === 'register'
-                    ? 'bg-white/15 text-[#F8FAFC] shadow-sm'
-                    : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                    ? 'bg-[#E5C17B]/20 text-[#F6F4EF] border border-[#E5C17B]/35 shadow-sm'
+                    : 'text-[#A1A1AA] hover:text-[#F6F4EF] border border-transparent'
                 }`}
               >
                 Create Account
@@ -166,10 +165,10 @@ export default function LoginPage() {
             </div>
 
             <div className="mb-5">
-              <h2 className="text-xl font-semibold text-[#F8FAFC]">
+              <h2 className="text-xl font-semibold text-[#F6F4EF]">
                 {mode === 'login' ? 'Welcome back' : 'Register as a patient'}
               </h2>
-              <p className="text-sm text-[#94A3B8] mt-1">
+              <p className="text-sm text-[#A1A1AA] mt-1">
                 {mode === 'login'
                   ? 'Sign in with your patient or doctor account.'
                   : 'Create your MediSlot patient profile to book appointments.'}
@@ -266,7 +265,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full mt-2 inline-flex items-center justify-center gap-2 rounded-xl bg-[#6366F1] hover:bg-[#5558E8] active:scale-[0.99] text-white font-semibold text-sm py-3 px-4 min-h-[46px] shadow-lg shadow-indigo-500/25 transition-all disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                className="btn-champagne w-full mt-2 inline-flex items-center justify-center gap-2 rounded-xl font-semibold text-sm py-3 px-4 min-h-[46px] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
               >
                 {submitting ? (
                   <>

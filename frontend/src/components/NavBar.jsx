@@ -35,8 +35,8 @@ export default function NavBar() {
   const linkClasses = ({ isActive }) =>
     `inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium transition-all duration-150 min-h-[40px] ${
       isActive
-        ? 'bg-white/15 text-[#F8FAFC] border border-white/20 shadow-sm'
-        : 'text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-white/[0.06] border border-transparent'
+        ? 'bg-[#E5C17B]/15 text-[#F6F4EF] border border-[#E5C17B]/35 shadow-sm'
+        : 'text-[#A1A1AA] hover:text-[#F6F4EF] hover:bg-white/[0.06] border border-transparent'
     }`;
 
   return (
@@ -48,36 +48,34 @@ export default function NavBar() {
         <div className="flex items-center justify-between gap-4">
           <Link
             to={brandDestination}
-            className="inline-flex items-center gap-2.5 text-[#F8FAFC] hover:opacity-90 transition-opacity"
+            className="inline-flex items-center gap-2.5 text-[#F6F4EF] hover:opacity-90 transition-opacity"
           >
             <img src={logoUrl} alt="MediSlot" className="h-8 w-8" />
             <div className="leading-tight">
               <span className="block text-base font-semibold tracking-tight">MediSlot</span>
-              <span className="block text-[11px] text-[#94A3B8] tracking-wide">
+              <span className="block text-[11px] text-[#A1A1AA] tracking-wide">
                 Clinic Booking
               </span>
             </div>
           </Link>
 
-          {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-1.5">
             {navItems.map(({ to, label, icon: Icon }) => (
               <NavLink key={to} to={to} className={linkClasses}>
-                <Icon className="h-4 w-4 text-[#22D3EE]" aria-hidden="true" />
+                <Icon className="h-4 w-4 text-[#E5C17B]" aria-hidden="true" />
                 <span>{label}</span>
               </NavLink>
             ))}
           </div>
 
-          {/* User & Logout */}
           <div className="hidden md:flex items-center gap-3">
             {user && (
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.05] border border-white/10">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10">
                 <div className="text-right leading-tight">
-                  <p className="text-xs font-medium text-[#F8FAFC] truncate max-w-[140px]">
+                  <p className="text-xs font-medium text-[#F6F4EF] truncate max-w-[140px]">
                     {user.name}
                   </p>
-                  <p className="text-[11px] uppercase tracking-wider text-[#22D3EE]">
+                  <p className="text-[11px] uppercase tracking-wider text-[#E5C17B]">
                     {role || user.role}
                   </p>
                 </div>
@@ -87,20 +85,19 @@ export default function NavBar() {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium text-[#E2E8F0] bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 transition-colors min-h-[40px] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium text-[#E4E4E7] bg-white/[0.06] hover:bg-white/[0.12] hover:border-[#E5C17B]/35 border border-white/15 transition-all min-h-[40px] cursor-pointer"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               <span>Sign Out</span>
             </button>
           </div>
 
-          {/* Mobile Menu Toggle */}
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
-            className="md:hidden inline-flex items-center justify-center h-10 w-10 rounded-xl bg-white/[0.06] border border-white/15 text-[#F8FAFC] cursor-pointer"
+            className="md:hidden inline-flex items-center justify-center h-10 w-10 rounded-xl bg-white/[0.06] border border-white/15 text-[#F6F4EF] cursor-pointer"
           >
             {mobileOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -110,7 +107,6 @@ export default function NavBar() {
           </button>
         </div>
 
-        {/* Mobile Drawer */}
         {mobileOpen && (
           <div className="md:hidden mt-3 pt-3 border-t border-white/10 space-y-2">
             <div className="flex flex-col gap-1">
@@ -121,7 +117,7 @@ export default function NavBar() {
                   onClick={() => setMobileOpen(false)}
                   className={linkClasses}
                 >
-                  <Icon className="h-4 w-4 text-[#22D3EE]" aria-hidden="true" />
+                  <Icon className="h-4 w-4 text-[#E5C17B]" aria-hidden="true" />
                   <span>{label}</span>
                 </NavLink>
               ))}
@@ -130,8 +126,8 @@ export default function NavBar() {
             <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-3">
               {user && (
                 <div className="leading-tight">
-                  <p className="text-sm font-medium text-[#F8FAFC]">{user.name}</p>
-                  <p className="text-xs uppercase tracking-wider text-[#22D3EE]">
+                  <p className="text-sm font-medium text-[#F6F4EF]">{user.name}</p>
+                  <p className="text-xs uppercase tracking-wider text-[#E5C17B]">
                     {role || user.role}
                   </p>
                 </div>
@@ -140,7 +136,7 @@ export default function NavBar() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium text-[#E2E8F0] bg-white/[0.07] hover:bg-white/[0.14] border border-white/15 min-h-[40px] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium text-[#E4E4E7] bg-white/[0.07] hover:bg-white/[0.14] border border-white/15 min-h-[40px] cursor-pointer"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 <span>Sign Out</span>

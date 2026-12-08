@@ -116,13 +116,13 @@ export default function MyAppointmentsPage() {
       <div className="space-y-6">
         <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#22D3EE]">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#E5C17B]">
               Appointment History
             </p>
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F8FAFC] mt-1">
+            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F6F4EF] mt-1">
               My Appointments
             </h1>
-            <p className="text-sm text-[#94A3B8] mt-1">
+            <p className="text-sm text-[#A1A1AA] mt-1">
               Track visit status, review fees, or cancel upcoming booked slots.
             </p>
           </div>
@@ -131,14 +131,14 @@ export default function MyAppointmentsPage() {
             <button
               type="button"
               onClick={loadAppointments}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-[#E2E8F0] transition-colors min-h-[42px] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium bg-white/[0.06] hover:bg-white/[0.11] hover:border-[#E5C17B]/40 border border-white/15 text-[#E4E4E7] transition-all min-h-[42px] cursor-pointer"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               <span>Refresh</span>
             </button>
             <Link
               to="/book"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-[#6366F1] hover:bg-[#5558E8] text-white transition-colors min-h-[42px]"
+              className="btn-champagne inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold min-h-[42px]"
             >
               <CalendarPlus className="h-4 w-4" aria-hidden="true" />
               <span>Book Slot</span>
@@ -148,8 +148,8 @@ export default function MyAppointmentsPage() {
 
         {/* Client-side Combined Dropdown Filters */}
         <GlassCard padding="sm" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-sm font-medium text-[#E2E8F0]">
-            <Filter className="h-4 w-4 text-[#22D3EE]" aria-hidden="true" />
+          <div className="flex items-center gap-2 text-sm font-medium text-[#E4E4E7]">
+            <Filter className="h-4 w-4 text-[#E5C17B]" aria-hidden="true" />
             <span>Filter Appointments</span>
           </div>
 
@@ -157,7 +157,7 @@ export default function MyAppointmentsPage() {
             <div className="flex items-center gap-2">
               <label
                 htmlFor="filter-status"
-                className="text-xs font-medium text-[#94A3B8] whitespace-nowrap"
+                className="text-xs font-medium text-[#A1A1AA] whitespace-nowrap"
               >
                 Status
               </label>
@@ -171,7 +171,7 @@ export default function MyAppointmentsPage() {
                   <option
                     key={opt.value}
                     value={opt.value}
-                    className="bg-[#101827] text-[#F8FAFC]"
+                    className="bg-[#12141A] text-[#F6F4EF]"
                   >
                     {opt.label}
                   </option>
@@ -182,7 +182,7 @@ export default function MyAppointmentsPage() {
             <div className="flex items-center gap-2">
               <label
                 htmlFor="filter-visit-type"
-                className="text-xs font-medium text-[#94A3B8] whitespace-nowrap"
+                className="text-xs font-medium text-[#A1A1AA] whitespace-nowrap"
               >
                 Visit type
               </label>
@@ -196,7 +196,7 @@ export default function MyAppointmentsPage() {
                   <option
                     key={opt.value}
                     value={opt.value}
-                    className="bg-[#101827] text-[#F8FAFC]"
+                    className="bg-[#12141A] text-[#F6F4EF]"
                   >
                     {opt.label}
                   </option>
@@ -242,7 +242,7 @@ export default function MyAppointmentsPage() {
             <button
               type="button"
               onClick={loadAppointments}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-[#F8FAFC] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-[#F6F4EF] cursor-pointer"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               <span>Try Again</span>
@@ -250,16 +250,16 @@ export default function MyAppointmentsPage() {
           </GlassCard>
         ) : filteredAppointments.length === 0 ? (
           <GlassCard padding="lg" className="text-center space-y-4 py-12">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/[0.06] border border-white/15 text-[#22D3EE]">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E5C17B]/15 border border-[#E5C17B]/30 text-[#E5C17B]">
               <CalendarCheck className="h-6 w-6" aria-hidden="true" />
             </div>
             <div className="space-y-1">
-              <h2 className="text-lg font-semibold text-[#F8FAFC]">
+              <h2 className="text-lg font-semibold text-[#F6F4EF]">
                 {appointments.length === 0
                   ? 'No appointments booked yet'
                   : 'No matching appointments'}
               </h2>
-              <p className="text-sm text-[#94A3B8] max-w-md mx-auto">
+              <p className="text-sm text-[#A1A1AA] max-w-md mx-auto">
                 {appointments.length === 0
                   ? 'Schedule your first in-person or video consultation with a clinic doctor.'
                   : 'Adjust the status or visit type filters above to view other appointments.'}
@@ -268,7 +268,7 @@ export default function MyAppointmentsPage() {
             <div>
               <Link
                 to="/book"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#6366F1] hover:bg-[#5558E8] text-white text-sm font-semibold min-h-[44px] transition-colors"
+                className="btn-champagne inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold min-h-[44px]"
               >
                 <CalendarPlus className="h-4 w-4" aria-hidden="true" />
                 <span>Book an Appointment</span>
