@@ -97,7 +97,12 @@ export const createAppointment = asyncHandler(async (req, res) => {
 
   await appointment.populate('doctorId', 'name specialization');
 
-  appointmentEvents.emit(APPOINTMENT_EVENTS.CREATED, appointment);
+  appointmentEvents.emit(APPOINTMENT_EVENTS.BOOKED, {
+    appointmentNo: appointment.appointmentNo,
+    doctorName: doctor.name,
+    date: appointment.date,
+    timeSlot: appointment.timeSlot,
+  });
 
   return res.status(201).json({
     success: true,

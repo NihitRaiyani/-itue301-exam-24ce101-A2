@@ -1,9 +1,11 @@
 import { EventEmitter } from 'node:events';
 
-const appointmentEvents = new EventEmitter();
+class AppointmentEventEmitter extends EventEmitter {}
+
+const appointmentEvents = new AppointmentEventEmitter();
 
 export const APPOINTMENT_EVENTS = {
-  CREATED: 'appointment:created',
+  BOOKED: 'appointment-booked',
   CANCELLED: 'appointment:cancelled',
   STATUS_UPDATED: 'appointment:statusUpdated',
 };

@@ -3,7 +3,7 @@ import cors from 'cors';
 import env from './config/env.js';
 import connectDB from './config/db.js';
 import { requestLogger } from './middleware/requestLogger.js';
-import { registerAppointmentListeners } from './listeners/appointmentListeners.js';
+import './listeners/reminderListener.js';
 import { ensureInitialDoctors } from './utils/seedDoctors.js';
 import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
@@ -18,12 +18,11 @@ export const createApp = () => {
     cors({
       origin: env.CLIENT_URL,
       credentials: true,
+      exposedHeaders: ['X-Cache'],
     })
   );
   app.use(express.json({ limit: '1mb' }));
   app.use(requestLogger);
-
-  registerAppointmentListeners();
 
   app.get('/', (req, res) => {
     res.json({

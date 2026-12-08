@@ -108,6 +108,31 @@ Responses use standard HTTP status codes (`200`, `201`, `400`, `401`, `403`, `40
 | Before Lazy Loading (`import DoctorPanel`) | `220.29 kB` (gzip `67.13 kB`) | None (bundled in main) |
 | After Lazy Loading (`React.lazy` + `Suspense`) | `215.06 kB` (gzip `66.91 kB`) | `6.80 kB` (gzip `2.27 kB`) |
 
+## Cache Response Time Measurements (`GET /api/v1/doctors`)
+
+Measured against live Express + local MongoDB (`node-cache`, `doctors:all`, `stdTTL: 60`s):
+
+| Request | Run 1 | Run 2 | Run 3 | Average |
+| :--- | :--- | :--- | :--- | :--- |
+| MISS | 30.00 ms | 2.73 ms | 1.59 ms | 11.44 ms |
+| HIT | 2.34 ms | 0.65 ms | 0.54 ms | 1.18 ms |
+
+Serving cached doctor data from in-memory `node-cache` reduced average response time by ~90% (11.44 ms → 1.18 ms) by eliminating MongoDB round-trips on repeat reads within the 60-second TTL.
+
+## Event-Driven Reminder Console Evidence
+
+Captured server output during `POST /api/v1/appointments`:
+
+```text
+[REMINDER] start 2026-12-08T08:43:04.447Z appointment=MS1796719384441208 doctor="Dr. Aarav Mehta" date=2026-12-13 slot=09:00
+[POST] [/api/v1/appointments] [201] [9.90 ms]
+[REMINDER] done 2026-12-08T08:43:06.448Z appointment=MS1796719384441208 (SMS reminder delivered)
+```
+
+## Scaling Analysis (3 Instances Behind a Load Balancer)
+
+Running MediSlot across three Node.js instances breaks process-local state: (1) `node-cache` creates per-instance stale caches where a `PATCH /doctors/:id` invalidation only clears `doctors:all` on one instance; (2) in-process `EventEmitter` reminders vanish if that single worker restarts during the 2-second delay and cannot be load-balanced; and (3) application-level `findOne` slot checks suffer TOCTOU race conditions when simultaneous bookings hit different instances. To scale horizontally, backend instances must remain stateless and externalize shared state into a **distributed Redis cache** (`doctors:all` shared and invalidated globally), a **distributed message broker/queue** (such as BullMQ/Redis or RabbitMQ) for durable async reminders, and **MongoDB atomic reservations, multi-document transactions, or partial unique indexes** (`{ doctorId, date, timeSlot }` excluding `cancelled`) so correctness never depends on one server process.
+
 ## Seeded Doctors & Doctor Accounts
 
 `npm run seed` seeds 4 doctors (including 1 unavailable doctor) and doctor user accounts (password: `Doctor@123`):
