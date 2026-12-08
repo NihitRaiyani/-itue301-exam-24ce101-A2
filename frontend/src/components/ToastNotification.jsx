@@ -14,7 +14,7 @@ const TONE_MAP = {
   },
   info: {
     icon: Info,
-    border: 'border-[#A0522D]/25',
+    border: 'border-[#E8E1D6]',
     iconColor: 'text-[#A0522D]',
   },
 };
@@ -39,18 +39,18 @@ export default function ToastNotification({
   return (
     <div
       role={type === 'error' ? 'alert' : 'status'}
-      className={`glass-floating-panel px-4 py-3 flex items-center justify-between gap-3 border ${config.border} animate-page-enter`}
+      className={`glass-panel-elevated px-4 py-3 flex items-center justify-between gap-3 border ${config.border} animate-page-enter`}
     >
       <div className="flex items-center gap-2.5 min-w-0">
         <Icon className={`h-4 w-4 shrink-0 ${config.iconColor}`} aria-hidden="true" />
-        <p className="text-sm font-medium text-[#191714] truncate">{message}</p>
+        <p className="text-sm font-medium text-[#29251F] truncate">{message}</p>
       </div>
       {onDismiss && (
         <button
           type="button"
           onClick={onDismiss}
           aria-label="Dismiss notification"
-          className="p-1 rounded-lg text-[#6B6259] hover:text-[#191714] hover:bg-[#191714]/5 cursor-pointer"
+          className="p-1 rounded-lg text-[#686057] hover:text-[#29251F] hover:bg-[#29251F]/5 cursor-pointer"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>

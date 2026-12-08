@@ -16,22 +16,13 @@ export default {
         ],
       },
       colors: {
+        porcelain: '#F2EFE8',
         terracotta: '#E35336',
-        beige: '#F5F5DC',
-        sandy: '#F4A460',
+        'terracotta-dark': '#C8442B',
         sienna: '#A0522D',
-        espresso: '#191714',
-        darksurface: '#29251F',
-        ivory: '#FAF8F3',
-        warmgray: '#6B6259',
-      },
-      boxShadow: {
-        'glass-light':
-          '0 18px 42px -18px rgba(25, 23, 20, 0.14), 0 4px 12px -4px rgba(160, 82, 45, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.92)',
-        'glass-elevated':
-          '0 28px 60px -20px rgba(25, 23, 20, 0.18), 0 8px 20px -6px rgba(160, 82, 45, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95)',
-        'glass-dark':
-          '0 24px 54px -18px rgba(25, 23, 20, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14)',
+        espresso: '#29251F',
+        warmsoft: '#F5F5DC',
+        warmborder: '#E8E1D6',
       },
     },
   },

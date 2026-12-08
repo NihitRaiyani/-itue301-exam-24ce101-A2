@@ -11,6 +11,7 @@ import {
   Video,
 } from 'lucide-react';
 import MainLayout from '../layouts/MainLayout';
+import GlassPanel from '../components/GlassPanel';
 import GlassCard from '../components/GlassCard';
 import GlassButton from '../components/GlassButton';
 import PageHeader from '../components/PageHeader';
@@ -168,7 +169,7 @@ export default function DoctorPanel() {
           title={doctorProfile?.name || user?.name || 'Doctor Panel'}
           subtitle={
             doctorProfile
-              ? `${doctorProfile.specialization} · Fee ${formatRupees(doctorProfile.consultationFee)}`
+              ? `${doctorProfile.specialization} · Consultation Fee ${formatRupees(doctorProfile.consultationFee)}`
               : 'Manage patient queue, availability, and consultation status transitions.'
           }
           actions={
@@ -178,7 +179,7 @@ export default function DoctorPanel() {
                   type="button"
                   disabled={togglingAvailability}
                   onClick={handleToggleAvailability}
-                  className={`glass-button inline-flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold min-h-[44px] border cursor-pointer disabled:opacity-50 ${
+                  className={`glass-button inline-flex items-center gap-2.5 px-4 py-2 text-sm font-semibold min-h-[42px] border cursor-pointer disabled:opacity-50 ${
                     doctorProfile.isAvailable
                       ? 'bg-emerald-500/12 border-emerald-600/30 text-emerald-800 hover:bg-emerald-500/20'
                       : 'bg-stone-500/12 border-stone-400/35 text-stone-700 hover:bg-stone-500/20'
@@ -208,50 +209,48 @@ export default function DoctorPanel() {
           }
         />
 
-        {/* Real Doctor Queue Metrics */}
         {!loading && !error && (
           <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <GlassCard padding="sm" className="space-y-1">
-              <p className="text-xs font-medium text-[#6B6259]">Today&apos;s Visits</p>
-              <p className="text-2xl font-semibold text-[#E35336] tabular-nums">
+            <GlassPanel tier="primary" padding="sm" className="space-y-1">
+              <p className="text-xs font-medium text-[#686057]">Today&apos;s Visits</p>
+              <p className="text-2xl font-medium text-[#E35336] tabular-nums">
                 {todaysAppointments.length}
               </p>
-            </GlassCard>
-            <GlassCard padding="sm" className="space-y-1">
-              <p className="text-xs font-medium text-[#6B6259]">Active Queue</p>
-              <p className="text-2xl font-semibold text-[#191714] tabular-nums">
+            </GlassPanel>
+            <GlassPanel tier="primary" padding="sm" className="space-y-1">
+              <p className="text-xs font-medium text-[#686057]">Active Queue</p>
+              <p className="text-2xl font-medium text-[#29251F] tabular-nums">
                 {activeCount}
               </p>
-            </GlassCard>
-            <GlassCard padding="sm" className="space-y-1">
-              <p className="text-xs font-medium text-[#6B6259]">Completed</p>
-              <p className="text-2xl font-semibold text-emerald-700 tabular-nums">
+            </GlassPanel>
+            <GlassPanel tier="primary" padding="sm" className="space-y-1">
+              <p className="text-xs font-medium text-[#686057]">Completed</p>
+              <p className="text-2xl font-medium text-emerald-700 tabular-nums">
                 {completedCount}
               </p>
-            </GlassCard>
-            <GlassCard padding="sm" className="space-y-1">
-              <p className="text-xs font-medium text-[#6B6259]">Total Scheduled</p>
-              <p className="text-2xl font-semibold text-[#A0522D] tabular-nums">
+            </GlassPanel>
+            <GlassPanel tier="primary" padding="sm" className="space-y-1">
+              <p className="text-xs font-medium text-[#686057]">Total Scheduled</p>
+              <p className="text-2xl font-medium text-[#A0522D] tabular-nums">
                 {appointments.length}
               </p>
-            </GlassCard>
+            </GlassPanel>
           </section>
         )}
 
-        {/* Filter & Flow Strip */}
-        <GlassCard
-          variant="warm"
+        <GlassPanel
+          tier="secondary"
           className="flex flex-col lg:flex-row lg:items-center justify-between gap-4"
         >
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/80 border border-[#A0522D]/15 text-[#E35336]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/80 border border-[#E8E1D6] text-[#E35336]">
               <Stethoscope className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-[#191714]">
+              <h2 className="text-sm font-semibold text-[#29251F]">
                 Appointment Status Management
               </h2>
-              <p className="text-xs text-[#6B6259] mt-0.5">
+              <p className="text-xs text-[#686057] mt-0.5">
                 Forward-only clinical flow: Booked → Checked-in → In-consultation → Completed.
               </p>
             </div>
@@ -267,8 +266,8 @@ export default function DoctorPanel() {
                   onClick={() => setStatusFilter(tab.key)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-all min-h-[36px] cursor-pointer ${
                     active
-                      ? 'bg-[#191714] border-[#191714] text-[#FAF8F3]'
-                      : 'bg-white/70 border-[#A0522D]/15 text-[#6B6259] hover:text-[#191714] hover:bg-white'
+                      ? 'bg-[#29251F] border-[#29251F] text-white'
+                      : 'bg-white/70 border-[#E8E1D6] text-[#686057] hover:text-[#29251F] hover:bg-white'
                   }`}
                 >
                   {tab.label}
@@ -276,7 +275,7 @@ export default function DoctorPanel() {
               );
             })}
           </div>
-        </GlassCard>
+        </GlassPanel>
 
         {toast.message && (
           <ToastNotification
@@ -289,7 +288,7 @@ export default function DoctorPanel() {
         {loading ? (
           <LoadingSkeleton count={4} variant="row" />
         ) : error ? (
-          <GlassCard className="space-y-3">
+          <GlassPanel tier="primary" className="space-y-3">
             <div className="flex items-start gap-3 text-rose-700">
               <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
               <div>
@@ -297,7 +296,7 @@ export default function DoctorPanel() {
                 <p className="text-sm text-rose-700/85 mt-1">{error}</p>
               </div>
             </div>
-          </GlassCard>
+          </GlassPanel>
         ) : visibleAppointments.length === 0 ? (
           <EmptyState
             icon={Calendar}
@@ -318,32 +317,32 @@ export default function DoctorPanel() {
                 >
                   <div className="space-y-2 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-1 rounded-lg bg-[#F5F5DC]/90 border border-[#A0522D]/15 text-xs font-mono font-medium text-[#191714] tabular-nums">
+                      <span className="px-2.5 py-1 rounded-lg bg-white/80 border border-[#E8E1D6] text-xs font-mono font-medium text-[#29251F] tabular-nums">
                         {appt.appointmentNo}
                       </span>
                       <StatusBadge status={appt.status} />
                       {appt.visitType === 'video' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#E35336]/12 border border-[#E35336]/25 text-[11px] font-semibold uppercase text-[#A0522D]">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#E35336]/10 border border-[#E35336]/25 text-[11px] font-semibold uppercase text-[#C8442B]">
                           <Video className="h-3 w-3 text-[#E35336]" aria-hidden="true" />
                           VIDEO
                         </span>
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-[#191714]">
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-[#29251F]">
                       <span className="inline-flex items-center gap-1.5 font-semibold">
                         <User className="h-4 w-4 text-[#A0522D]" aria-hidden="true" />
                         <span>{appt.patientId?.name || 'Patient'}</span>
                       </span>
-                      <span className="inline-flex items-center gap-1.5 text-[#6B6259] tabular-nums">
+                      <span className="inline-flex items-center gap-1.5 text-[#686057] tabular-nums">
                         <Calendar className="h-4 w-4 text-[#A0522D]" aria-hidden="true" />
                         <span>{formatDateDDMMYYYY(appt.date)}</span>
                       </span>
-                      <span className="inline-flex items-center gap-1.5 text-[#6B6259] tabular-nums">
+                      <span className="inline-flex items-center gap-1.5 text-[#686057] tabular-nums">
                         <Clock className="h-4 w-4 text-[#E35336]" aria-hidden="true" />
                         <span>{appt.timeSlot}</span>
                       </span>
-                      <span className="font-semibold text-[#191714] tabular-nums">
+                      <span className="font-semibold text-[#29251F] tabular-nums">
                         {formatRupees(appt.fee)}
                       </span>
                     </div>
@@ -363,7 +362,7 @@ export default function DoctorPanel() {
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </GlassButton>
                     ) : (
-                      <span className="text-xs text-[#6B6259] italic">
+                      <span className="text-xs text-[#686057] italic">
                         No further transitions
                       </span>
                     )}

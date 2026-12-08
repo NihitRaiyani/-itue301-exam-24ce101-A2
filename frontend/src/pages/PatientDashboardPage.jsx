@@ -1,21 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  Activity,
   ArrowRight,
   Calendar,
   CalendarCheck,
   CalendarPlus,
+  CheckCircle2,
   Clock,
   RefreshCw,
   Stethoscope,
+  UserCheck,
   Video,
 } from 'lucide-react';
 import MainLayout from '../layouts/MainLayout';
-import GlassCard from '../components/GlassCard';
+import GlassPanel from '../components/GlassPanel';
 import GlassButton from '../components/GlassButton';
 import PageHeader from '../components/PageHeader';
 import StatusBadge from '../components/StatusBadge';
-import AppointmentCard from '../components/AppointmentCard';
 import LoadingSkeleton from '../components/LoadingSkeleton';
 import EmptyState from '../components/EmptyState';
 import ToastNotification from '../components/ToastNotification';
@@ -60,28 +62,62 @@ export default function PatientDashboardPage() {
     loadDashboard();
   }, [loadDashboard]);
 
-  // Derived strictly from actual API records
-  const totalCount = appointments.length;
+  const firstName = String(user?.name || 'Patient').trim().split(' ')[0];
+
+  // Derived strictly from real backend API data
+  const totalBookings = appointments.length;
   const upcomingAppointments = appointments.filter((a) =>
     ['booked', 'checked-in', 'in-consultation'].includes(a.status)
   );
-  const completedCount = appointments.filter((a) => a.status === 'completed').length;
-  const availableDoctorsCount = doctors.filter((d) => d.isAvailable !== false).length;
+  const completedVisits = appointments.filter((a) => a.status === 'completed').length;
+  const availableDoctors = doctors.filter((d) => d.isAvailable !== false).length;
 
   const nextAppointment =
     [...upcomingAppointments].sort(
       (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
     )[0] || null;
 
-  const recentAppointments = appointments.slice(0, 3);
+  const recentAppointments = appointments.slice(0, 5);
+
+  const statItems = [
+    {
+      label: 'Total Bookings',
+      value: totalBookings,
+      icon: CalendarCheck,
+      accent: 'text-[#29251F]',
+      iconBg: 'bg-white/80 text-[#A0522D]',
+    },
+    {
+      label: 'Upcoming Active',
+      value: upcomingAppointments.length,
+      icon: Activity,
+      accent: 'text-[#E35336]',
+      iconBg: 'bg-[#E35336]/10 text-[#E35336]',
+    },
+    {
+      label: 'Completed Visits',
+      value: completedVisits,
+      icon: CheckCircle2,
+      accent: 'text-emerald-700',
+      iconBg: 'bg-emerald-500/10 text-emerald-700',
+    },
+    {
+      label: 'Available Doctors',
+      value: availableDoctors,
+      icon: Stethoscope,
+      accent: 'text-[#A0522D]',
+      iconBg: 'bg-[#F5F5DC]/85 text-[#A0522D]',
+    },
+  ];
 
   return (
     <MainLayout>
-      <div className="space-y-8">
+      <div className="space-y-7">
+        {/* A. Editorial Top Header */}
         <PageHeader
-          eyebrow="Patient Overview"
-          title={`Welcome back, ${user?.name || 'Patient'}`}
-          subtitle="Review your upcoming clinic visit, appointment activity, and quick booking options."
+          eyebrow="PATIENT OVERVIEW"
+          title={`Welcome back, ${firstName}.`}
+          subtitle="Your healthcare journey, organized in one place."
           actions={
             <>
               <GlassButton variant="secondary" onClick={loadDashboard}>
@@ -90,7 +126,7 @@ export default function PatientDashboardPage() {
               </GlassButton>
               <Link
                 to="/book"
-                className="glass-button glass-button-primary inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold min-h-[44px]"
+                className="glass-button glass-button-primary inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold min-h-[42px]"
               >
                 <CalendarPlus className="h-4 w-4" aria-hidden="true" />
                 <span>Book Appointment</span>
@@ -112,145 +148,175 @@ export default function PatientDashboardPage() {
           <LoadingSkeleton count={3} />
         ) : (
           <>
-            {/* Actual API Statistics Grid */}
-            <section aria-label="Appointment statistics" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <GlassCard padding="sm" className="space-y-1">
-                <p className="text-xs font-medium text-[#6B6259]">Total Bookings</p>
-                <p className="text-2xl font-semibold text-[#191714] tabular-nums">
-                  {totalCount}
-                </p>
-              </GlassCard>
-
-              <GlassCard padding="sm" className="space-y-1">
-                <p className="text-xs font-medium text-[#6B6259]">Upcoming Active</p>
-                <p className="text-2xl font-semibold text-[#E35336] tabular-nums">
-                  {upcomingAppointments.length}
-                </p>
-              </GlassCard>
-
-              <GlassCard padding="sm" className="space-y-1">
-                <p className="text-xs font-medium text-[#6B6259]">Completed Visits</p>
-                <p className="text-2xl font-semibold text-emerald-700 tabular-nums">
-                  {completedCount}
-                </p>
-              </GlassCard>
-
-              <GlassCard padding="sm" className="space-y-1">
-                <p className="text-xs font-medium text-[#6B6259]">Available Doctors</p>
-                <p className="text-2xl font-semibold text-[#A0522D] tabular-nums">
-                  {availableDoctorsCount}
-                </p>
-              </GlassCard>
+            {/* B. Four Compact Glass Statistics Panels */}
+            <section
+              aria-label="Appointment statistics"
+              className="grid grid-cols-2 lg:grid-cols-4 gap-4"
+            >
+              {statItems.map(({ label, value, icon: Icon, accent, iconBg }) => (
+                <GlassPanel key={label} tier="primary" padding="sm" className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[#686057]">{label}</span>
+                    <span
+                      className={`h-7 w-7 rounded-lg border border-[#E8E1D6] flex items-center justify-center ${iconBg}`}
+                    >
+                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                  </div>
+                  <div className="pt-2 border-t border-[#E8E1D6]/80 flex items-baseline justify-between">
+                    <p className={`text-3xl font-medium tracking-tight tabular-nums ${accent}`}>
+                      {value}
+                    </p>
+                  </div>
+                </GlassPanel>
+              ))}
             </section>
 
-            {/* Next Appointment & Quick Action */}
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <GlassCard variant="dark" padding="lg" className="lg:col-span-8 flex flex-col justify-between gap-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-widest text-[#F4A460]">
+            {/* C. Featured Digital Booking Pass & D. Quick Booking Panel */}
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+              <GlassPanel
+                tier="elevated"
+                padding="lg"
+                className="lg:col-span-8 flex flex-col justify-between gap-6 relative overflow-hidden"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E8E1D6] pb-4">
+                  <div className="space-y-1">
+                    <p className="text-xs font-semibold uppercase tracking-widest text-[#A0522D]">
                       Next Appointment
                     </p>
-                    <h2 className="text-xl font-semibold text-[#FAF8F3] mt-1">
+                    <h2 className="text-xl font-medium tracking-tight text-[#29251F]">
                       {nextAppointment
-                        ? nextAppointment.doctorId?.name || 'Scheduled Visit'
-                        : 'No upcoming visits scheduled'}
+                        ? nextAppointment.doctorId?.name || 'Scheduled Doctor'
+                        : 'No upcoming appointment'}
                     </h2>
+                    {nextAppointment?.doctorId?.specialization && (
+                      <p className="text-sm text-[#686057]">
+                        {nextAppointment.doctorId.specialization}
+                      </p>
+                    )}
                   </div>
-                  {nextAppointment && <StatusBadge status={nextAppointment.status} />}
+
+                  {nextAppointment ? (
+                    <div className="flex flex-col items-end gap-2">
+                      <StatusBadge status={nextAppointment.status} />
+                      <span className="text-xs font-mono text-[#686057] tabular-nums">
+                        {nextAppointment.appointmentNo}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="px-3 py-1 rounded-full text-xs font-medium bg-[#F5F5DC]/80 border border-[#E8E1D6] text-[#686057]">
+                      Ready to book
+                    </span>
+                  )}
                 </div>
 
                 {nextAppointment ? (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 rounded-2xl bg-white/[0.06] border border-white/10 p-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 rounded-2xl bg-white/55 border border-[#E8E1D6] p-4">
                     <div>
-                      <p className="text-[11px] uppercase tracking-wider text-stone-300">
-                        Reference
-                      </p>
-                      <p className="text-sm font-mono font-medium text-[#FAF8F3] mt-1">
-                        {nextAppointment.appointmentNo}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[11px] uppercase tracking-wider text-stone-300">
-                        Date
-                      </p>
-                      <p className="text-sm font-medium text-[#FAF8F3] mt-1 tabular-nums inline-flex items-center gap-1.5">
-                        <Calendar className="h-3.5 w-3.5 text-[#F4A460]" aria-hidden="true" />
+                      <p className="text-[11px] text-[#686057]">Date</p>
+                      <p className="text-sm font-semibold text-[#29251F] mt-1 tabular-nums inline-flex items-center gap-1.5">
+                        <Calendar className="h-3.5 w-3.5 text-[#A0522D]" aria-hidden="true" />
                         <span>{formatDateDDMMYYYY(nextAppointment.date)}</span>
                       </p>
                     </div>
                     <div>
-                      <p className="text-[11px] uppercase tracking-wider text-stone-300">
-                        Time Slot
-                      </p>
-                      <p className="text-sm font-medium text-[#FAF8F3] mt-1 tabular-nums inline-flex items-center gap-1.5">
-                        <Clock className="h-3.5 w-3.5 text-[#F4A460]" aria-hidden="true" />
+                      <p className="text-[11px] text-[#686057]">Time</p>
+                      <p className="text-sm font-semibold text-[#29251F] mt-1 tabular-nums inline-flex items-center gap-1.5">
+                        <Clock className="h-3.5 w-3.5 text-[#E35336]" aria-hidden="true" />
                         <span>{nextAppointment.timeSlot}</span>
                       </p>
                     </div>
                     <div>
-                      <p className="text-[11px] uppercase tracking-wider text-stone-300">
-                        Fee &amp; Mode
-                      </p>
-                      <p className="text-sm font-semibold text-[#FAF8F3] mt-1 tabular-nums inline-flex items-center gap-1.5">
-                        <span>{formatRupees(nextAppointment.fee)}</span>
-                        {nextAppointment.visitType === 'video' && (
-                          <Video className="h-3.5 w-3.5 text-[#F4A460]" aria-hidden="true" />
+                      <p className="text-[11px] text-[#686057]">Visit Type</p>
+                      <p className="text-sm font-semibold text-[#29251F] mt-1 inline-flex items-center gap-1.5 capitalize">
+                        {nextAppointment.visitType === 'video' ? (
+                          <>
+                            <Video className="h-3.5 w-3.5 text-[#E35336]" aria-hidden="true" />
+                            <span>Video</span>
+                          </>
+                        ) : (
+                          <>
+                            <UserCheck className="h-3.5 w-3.5 text-[#A0522D]" aria-hidden="true" />
+                            <span>In-Person</span>
+                          </>
                         )}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-[#686057]">Fee</p>
+                      <p className="text-sm font-semibold text-[#29251F] mt-1 tabular-nums">
+                        {formatRupees(nextAppointment.fee)}
                       </p>
                     </div>
                   </div>
                 ) : (
-                  <p className="text-sm text-stone-300">
-                    Book an in-person consultation or video visit to reserve your preferred
-                    time slot.
+                  <p className="text-sm text-[#686057] leading-relaxed">
+                    You do not have an active upcoming appointment. Reserve a slot with any
+                    available clinic specialist to generate your digital booking pass.
                   </p>
                 )}
 
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <span className="text-xs text-[#686057]">
+                    {nextAppointment
+                      ? 'Present your appointment reference at clinic reception or join via video.'
+                      : `${availableDoctors} doctors currently accepting bookings.`}
+                  </span>
                   <Link
                     to="/my-appointments"
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-sm font-medium text-[#FAF8F3] transition-colors min-h-[42px]"
+                    className="glass-button glass-button-secondary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold min-h-[38px]"
                   >
-                    <span>Manage Appointments</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    <span>Manage Visits</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-[#A0522D]" aria-hidden="true" />
                   </Link>
                 </div>
-              </GlassCard>
+              </GlassPanel>
 
-              <GlassCard variant="warm" padding="lg" className="lg:col-span-4 flex flex-col justify-between gap-5">
-                <div className="space-y-2">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#E35336]/12 border border-[#E35336]/25 text-[#E35336]">
+              {/* D. Complementary Secondary Glass Quick Booking Panel */}
+              <GlassPanel
+                tier="secondary"
+                padding="lg"
+                className="lg:col-span-4 flex flex-col justify-between gap-5"
+              >
+                <div className="space-y-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/85 border border-[#E8E1D6] text-[#E35336] shadow-sm">
                     <Stethoscope className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <h2 className="text-lg font-semibold text-[#191714]">
+                  <h2 className="text-lg font-medium tracking-tight text-[#29251F]">
                     Quick Consultation Booking
                   </h2>
-                  <p className="text-sm text-[#6B6259]">
-                    Choose from {availableDoctorsCount} available specialists and get 20% off
-                    on video visits.
+                  <p className="text-sm text-[#686057] leading-relaxed">
+                    Choose from {availableDoctors} available specialists with instant slot
+                    confirmation.
                   </p>
+                  <div className="rounded-xl bg-white/60 border border-[#E8E1D6] p-3 flex items-start gap-2.5">
+                    <Video className="h-4 w-4 text-[#E35336] shrink-0 mt-0.5" aria-hidden="true" />
+                    <p className="text-xs text-[#29251F] leading-relaxed">
+                      <strong>Video Consultations:</strong> Receive an automatic 20% fee
+                      reduction on any doctor&apos;s standard consultation fee.
+                    </p>
+                  </div>
                 </div>
 
                 <Link
                   to="/book"
-                  className="glass-button glass-button-primary inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold min-h-[46px]"
+                  className="glass-button glass-button-primary inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold min-h-[44px]"
                 >
                   <CalendarPlus className="h-4 w-4" aria-hidden="true" />
                   <span>Book New Slot</span>
                 </Link>
-              </GlassCard>
+              </GlassPanel>
             </section>
 
-            {/* Recent Appointments */}
-            <section className="space-y-4">
+            {/* E. Recent Appointments Structured Glass List */}
+            <section className="space-y-3">
               <div className="flex items-center justify-between gap-3">
-                <h2 className="text-lg font-semibold text-[#191714]">
+                <h2 className="text-lg font-medium tracking-tight text-[#29251F]">
                   Recent Appointments
                 </h2>
                 <Link
                   to="/my-appointments"
-                  className="text-sm font-semibold text-[#A0522D] hover:text-[#E35336] inline-flex items-center gap-1 transition-colors"
+                  className="text-xs font-semibold text-[#A0522D] hover:text-[#E35336] inline-flex items-center gap-1 transition-colors"
                 >
                   <span>View all</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -273,20 +339,44 @@ export default function PatientDashboardPage() {
                   }
                 />
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                  {recentAppointments.map((appt) => (
-                    <AppointmentCard
-                      key={appt._id || appt.appointmentNo}
-                      appointmentNo={appt.appointmentNo}
-                      doctorName={appt.doctorId?.name || 'Doctor'}
-                      date={appt.date}
-                      timeSlot={appt.timeSlot}
-                      visitType={appt.visitType}
-                      status={appt.status}
-                      fee={appt.fee}
-                    />
-                  ))}
-                </div>
+                <GlassPanel tier="primary" padding="none" className="overflow-hidden">
+                  <div className="divide-y divide-[#E8E1D6]">
+                    {recentAppointments.map((appt) => (
+                      <div
+                        key={appt._id || appt.appointmentNo}
+                        className="px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-white/45 transition-colors"
+                      >
+                        <div className="flex items-start sm:items-center gap-3 min-w-0">
+                          <span className="h-9 w-9 shrink-0 rounded-xl bg-[#F5F5DC]/80 border border-[#E8E1D6] text-[#A0522D] flex items-center justify-center">
+                            {appt.visitType === 'video' ? (
+                              <Video className="h-4 w-4 text-[#E35336]" aria-hidden="true" />
+                            ) : (
+                              <Stethoscope className="h-4 w-4" aria-hidden="true" />
+                            )}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-[#29251F] truncate">
+                              {appt.doctorId?.name || 'Doctor'}
+                            </p>
+                            <p className="text-xs text-[#686057] font-mono tabular-nums">
+                              {appt.appointmentNo}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-3 sm:gap-5 text-xs">
+                          <span className="text-[#29251F] font-medium tabular-nums">
+                            {formatDateDDMMYYYY(appt.date)} · {appt.timeSlot}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md bg-white/75 border border-[#E8E1D6] font-medium text-[#686057] capitalize">
+                            {appt.visitType}
+                          </span>
+                          <StatusBadge status={appt.status} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </GlassPanel>
               )}
             </section>
           </>

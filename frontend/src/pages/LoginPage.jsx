@@ -11,7 +11,7 @@ import {
   Video,
 } from 'lucide-react';
 import AuthLayout from '../layouts/AuthLayout';
-import GlassCard from '../components/GlassCard';
+import GlassPanel from '../components/GlassPanel';
 import GlassInput from '../components/GlassInput';
 import GlassButton from '../components/GlassButton';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -101,74 +101,72 @@ export default function LoginPage() {
 
   return (
     <AuthLayout>
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-        {/* Luxury Brand & Capabilities Overview */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
         <section className="lg:col-span-6 space-y-6 px-1">
           <div className="inline-flex items-center gap-3">
-            <img src={logoUrl} alt="MediSlot" className="h-11 w-11 shadow-sm rounded-xl" />
+            <img src={logoUrl} alt="MediSlot" className="h-10 w-10 rounded-xl shadow-sm" />
             <div>
-              <span className="block text-xl font-semibold tracking-tight text-[#191714]">
-                MediSlot
+              <span className="block text-lg font-semibold tracking-tight text-[#29251F]">
+                MEDISLOT
               </span>
-              <span className="block text-xs font-semibold uppercase tracking-widest text-[#A0522D]">
-                Precision Clinic Scheduling
+              <span className="block text-xs font-medium text-[#A0522D]">
+                Clinic Appointment System
               </span>
             </div>
           </div>
 
           <div className="space-y-3">
-            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-tight text-[#191714] leading-[1.14]">
-              Thoughtful clinic care, scheduled with calm clarity.
+            <h1 className="text-3xl sm:text-[40px] font-medium tracking-tight text-[#29251F] leading-[1.15]">
+              Thoughtful clinic scheduling, designed with calm clarity.
             </h1>
-            <p className="text-sm sm:text-base text-[#6B6259] leading-relaxed max-w-lg">
+            <p className="text-sm sm:text-base text-[#686057] leading-relaxed max-w-lg">
               Reserve in-person consultations or video visits with verified clinic specialists,
               transparent fee calculation, and real-time slot protection.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
-            <GlassCard interactive padding="sm" variant="warm" className="space-y-1.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+            <GlassPanel tier="secondary" padding="sm" className="space-y-1.5">
               <Stethoscope className="h-4 w-4 text-[#E35336]" aria-hidden="true" />
-              <p className="text-xs font-semibold text-[#191714]">Verified Doctors</p>
-              <p className="text-xs text-[#6B6259]">Live specialist availability &amp; slots.</p>
-            </GlassCard>
+              <p className="text-xs font-semibold text-[#29251F]">Verified Doctors</p>
+              <p className="text-xs text-[#686057]">Live specialist slots &amp; fees.</p>
+            </GlassPanel>
 
-            <GlassCard interactive padding="sm" variant="warm" className="space-y-1.5">
+            <GlassPanel tier="secondary" padding="sm" className="space-y-1.5">
               <Video className="h-4 w-4 text-[#A0522D]" aria-hidden="true" />
-              <p className="text-xs font-semibold text-[#191714]">Video Visits</p>
-              <p className="text-xs text-[#6B6259]">20% telehealth fee reduction live.</p>
-            </GlassCard>
+              <p className="text-xs font-semibold text-[#29251F]">Video Visits</p>
+              <p className="text-xs text-[#686057]">20% telehealth discount applied.</p>
+            </GlassPanel>
 
-            <GlassCard interactive padding="sm" variant="warm" className="space-y-1.5">
+            <GlassPanel tier="secondary" padding="sm" className="space-y-1.5">
               <CalendarCheck className="h-4 w-4 text-[#E35336]" aria-hidden="true" />
-              <p className="text-xs font-semibold text-[#191714]">Instant Tracking</p>
-              <p className="text-xs text-[#6B6259]">Live queue status &amp; easy cancellation.</p>
-            </GlassCard>
+              <p className="text-xs font-semibold text-[#29251F]">Digital Pass</p>
+              <p className="text-xs text-[#686057]">Live queue status &amp; tracking.</p>
+            </GlassPanel>
           </div>
 
-          <div className="inline-flex items-center gap-2 text-xs font-medium text-[#6B6259]">
+          <div className="inline-flex items-center gap-2 text-xs font-medium text-[#686057]">
             <ShieldCheck className="h-4 w-4 text-[#A0522D]" aria-hidden="true" />
-            <span>Role-protected patient and doctor workspaces secured with JWT.</span>
+            <span>Role-protected patient and doctor portals secured with JWT.</span>
           </div>
         </section>
 
-        {/* Frosted Glass Auth Panel */}
         <section className="lg:col-span-6">
-          <GlassCard variant="panel" padding="lg" className="w-full max-w-md mx-auto">
+          <GlassPanel tier="elevated" padding="lg" className="w-full max-w-md mx-auto">
             <div
               role="tablist"
               aria-label="Authentication mode"
-              className="grid grid-cols-2 p-1 rounded-2xl bg-[#F5F5DC]/75 border border-[#A0522D]/12 mb-6"
+              className="grid grid-cols-2 p-1 rounded-xl bg-[#F2EFE8]/85 border border-[#E8E1D6] mb-6"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={mode === 'login'}
                 onClick={() => switchMode('login')}
-                className={`py-2.5 rounded-xl text-sm font-medium transition-all min-h-[40px] cursor-pointer ${
+                className={`py-2 rounded-lg text-sm font-medium transition-all min-h-[38px] cursor-pointer ${
                   mode === 'login'
-                    ? 'bg-white text-[#191714] shadow-sm font-semibold'
-                    : 'text-[#6B6259] hover:text-[#191714]'
+                    ? 'bg-white text-[#29251F] shadow-sm font-semibold'
+                    : 'text-[#686057] hover:text-[#29251F]'
                 }`}
               >
                 Sign In
@@ -178,10 +176,10 @@ export default function LoginPage() {
                 role="tab"
                 aria-selected={mode === 'register'}
                 onClick={() => switchMode('register')}
-                className={`py-2.5 rounded-xl text-sm font-medium transition-all min-h-[40px] cursor-pointer ${
+                className={`py-2 rounded-lg text-sm font-medium transition-all min-h-[38px] cursor-pointer ${
                   mode === 'register'
-                    ? 'bg-white text-[#191714] shadow-sm font-semibold'
-                    : 'text-[#6B6259] hover:text-[#191714]'
+                    ? 'bg-white text-[#29251F] shadow-sm font-semibold'
+                    : 'text-[#686057] hover:text-[#29251F]'
                 }`}
               >
                 Create Account
@@ -189,13 +187,13 @@ export default function LoginPage() {
             </div>
 
             <div className="mb-5">
-              <h2 className="text-xl font-semibold text-[#191714]">
+              <h2 className="text-xl font-semibold text-[#29251F]">
                 {mode === 'login' ? 'Welcome back' : 'Create patient account'}
               </h2>
-              <p className="text-sm text-[#6B6259] mt-1">
+              <p className="text-sm text-[#686057] mt-1">
                 {mode === 'login'
                   ? 'Sign in with your patient or doctor credentials.'
-                  : 'Register to book in-person and video clinic visits.'}
+                  : 'Register to schedule clinic and video consultations.'}
               </p>
             </div>
 
@@ -310,7 +308,7 @@ export default function LoginPage() {
                     : 'Create Patient Account'}
               </GlassButton>
             </form>
-          </GlassCard>
+          </GlassPanel>
         </section>
       </div>
     </AuthLayout>

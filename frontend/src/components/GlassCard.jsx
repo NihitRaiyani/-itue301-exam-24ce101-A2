@@ -6,24 +6,23 @@ const PADDING_MAP = {
 };
 
 const VARIANT_MAP = {
-  light: 'glass-card',
-  panel: 'glass-panel',
-  warm: 'glass-card-warm',
-  dark: 'glass-card-dark',
-  floating: 'glass-floating-panel',
+  primary: 'glass-card',
+  secondary: 'glass-panel-secondary',
+  elevated: 'glass-panel-elevated',
+  soft: 'bg-[#F5F5DC]/60 backdrop-blur-xl border border-white/80 rounded-[18px] shadow-[0_8px_28px_rgba(41,37,31,0.045)]',
 };
 
 export default function GlassCard({
   children,
   className = '',
   padding = 'md',
-  variant = 'light',
+  variant = 'primary',
   interactive = false,
   as: Component = 'div',
   ...props
 }) {
   const paddingClass = PADDING_MAP[padding] ?? PADDING_MAP.md;
-  const variantClass = VARIANT_MAP[variant] ?? VARIANT_MAP.light;
+  const variantClass = VARIANT_MAP[variant] ?? VARIANT_MAP.primary;
   const interactiveClass = interactive ? 'glass-card-interactive' : '';
 
   return (

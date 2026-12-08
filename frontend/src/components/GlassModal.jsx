@@ -28,7 +28,7 @@ export default function GlassModal({
       aria-labelledby="glass-modal-title"
     >
       <div
-        className="fixed inset-0 bg-[#191714]/35 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-[#29251F]/30 backdrop-blur-sm transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -38,12 +38,12 @@ export default function GlassModal({
           <div>
             <h2
               id="glass-modal-title"
-              className="text-lg font-semibold text-[#191714] tracking-tight"
+              className="text-lg font-semibold text-[#29251F] tracking-tight"
             >
               {title}
             </h2>
             {description && (
-              <p className="text-sm text-[#6B6259] mt-1">{description}</p>
+              <p className="text-sm text-[#686057] mt-1">{description}</p>
             )}
           </div>
 
@@ -51,13 +51,13 @@ export default function GlassModal({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-[#6B6259] hover:text-[#191714] hover:bg-[#191714]/5 transition-colors cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-[#686057] hover:text-[#29251F] hover:bg-[#29251F]/5 transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        {children && <div className="text-sm text-[#191714]">{children}</div>}
+        {children && <div className="text-sm text-[#29251F]">{children}</div>}
 
         {footer && (
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">

@@ -31,7 +31,7 @@ export default function GlassInput({
       {label && (
         <label
           htmlFor={inputId}
-          className="block text-sm font-medium text-[#191714] tracking-tight"
+          className="block text-sm font-medium text-[#29251F] tracking-tight"
         >
           {label}
           {required && (
@@ -75,7 +75,7 @@ export default function GlassInput({
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
             aria-label={showPassword ? 'Hide password' : 'Show password'}
-            className="absolute inset-y-0 right-0 flex items-center px-3 text-[#6B6259] hover:text-[#191714] transition-colors cursor-pointer"
+            className="absolute inset-y-0 right-0 flex items-center px-3 text-[#686057] hover:text-[#29251F] transition-colors cursor-pointer"
           >
             {showPassword ? (
               <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -93,7 +93,7 @@ export default function GlassInput({
       )}
 
       {!error && helperText && (
-        <p id={helperId} className="text-xs text-[#6B6259]">
+        <p id={helperId} className="text-xs text-[#686057]">
           {helperText}
         </p>
       )}

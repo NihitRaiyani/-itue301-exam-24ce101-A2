@@ -38,7 +38,7 @@ export default function GlassDropdown({
         {label && (
           <label
             htmlFor={id}
-            className="text-xs font-medium text-[#6B6259] whitespace-nowrap"
+            className="text-xs font-medium text-[#686057] whitespace-nowrap"
           >
             {label}
           </label>
@@ -50,7 +50,7 @@ export default function GlassDropdown({
           aria-haspopup="listbox"
           aria-expanded={open}
           onClick={() => setOpen((prev) => !prev)}
-          className="glass-input w-full sm:w-44 inline-flex items-center justify-between gap-2 px-3.5 py-2 text-sm font-medium text-[#191714] min-h-[40px] cursor-pointer"
+          className="glass-input w-full sm:w-44 inline-flex items-center justify-between gap-2 px-3.5 py-2 text-sm font-medium text-[#29251F] min-h-[40px] cursor-pointer"
         >
           <span className="truncate capitalize">{selectedOption.label}</span>
           <ChevronDown
@@ -80,8 +80,8 @@ export default function GlassDropdown({
                   }}
                   className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm text-left transition-colors capitalize cursor-pointer ${
                     isSelected
-                      ? 'bg-[#E35336]/12 text-[#A0522D] font-semibold'
-                      : 'text-[#191714] hover:bg-[#191714]/5'
+                      ? 'bg-[#E35336]/10 text-[#C8442B] font-semibold'
+                      : 'text-[#29251F] hover:bg-[#29251F]/5'
                   }`}
                 >
                   <span className="truncate">{opt.label}</span>

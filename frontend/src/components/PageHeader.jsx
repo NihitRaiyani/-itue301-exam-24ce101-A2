@@ -15,11 +15,11 @@ export default function PageHeader({
             {eyebrow}
           </p>
         )}
-        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#191714] mt-1">
+        <h1 className="text-2xl sm:text-[32px] font-medium tracking-tight text-[#29251F] mt-1 leading-tight">
           {title}
         </h1>
         {subtitle && (
-          <p className="text-sm text-[#6B6259] mt-1 max-w-2xl">{subtitle}</p>
+          <p className="text-sm text-[#686057] mt-1.5 max-w-2xl">{subtitle}</p>
         )}
       </div>
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, CalendarCheck, CalendarPlus, Filter, RefreshCw } from 'lucide-react';
 import MainLayout from '../layouts/MainLayout';
-import GlassCard from '../components/GlassCard';
+import GlassPanel from '../components/GlassPanel';
 import GlassButton from '../components/GlassButton';
 import GlassDropdown from '../components/GlassDropdown';
 import GlassModal from '../components/GlassModal';
@@ -109,7 +109,6 @@ export default function MyAppointmentsPage() {
     }
   };
 
-  // Client-side combined filtering on already-fetched appointments (no extra API call)
   const filteredAppointments = appointments.filter((item) => {
     const matchesStatus =
       statusFilter === 'all' ||
@@ -135,7 +134,7 @@ export default function MyAppointmentsPage() {
               </GlassButton>
               <Link
                 to="/book"
-                className="glass-button glass-button-primary inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold min-h-[44px]"
+                className="glass-button glass-button-primary inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold min-h-[42px]"
               >
                 <CalendarPlus className="h-4 w-4" aria-hidden="true" />
                 <span>Book Slot</span>
@@ -144,13 +143,12 @@ export default function MyAppointmentsPage() {
           }
         />
 
-        {/* Combined Client-Side Glass Dropdown Filters */}
-        <GlassCard
-          variant="warm"
+        <GlassPanel
+          tier="secondary"
           padding="sm"
           className="relative z-20 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
         >
-          <div className="flex items-center gap-2 text-sm font-medium text-[#191714]">
+          <div className="flex items-center gap-2 text-sm font-medium text-[#29251F]">
             <Filter className="h-4 w-4 text-[#E35336]" aria-hidden="true" />
             <span>Filter Appointments</span>
           </div>
@@ -172,7 +170,7 @@ export default function MyAppointmentsPage() {
               options={VISIT_TYPE_OPTIONS}
             />
           </div>
-        </GlassCard>
+        </GlassPanel>
 
         {successMessage && (
           <ToastNotification
@@ -194,7 +192,7 @@ export default function MyAppointmentsPage() {
         {loading ? (
           <LoadingSkeleton count={3} />
         ) : error ? (
-          <GlassCard className="space-y-4">
+          <GlassPanel tier="primary" className="space-y-4">
             <div className="flex items-start gap-3 text-rose-700">
               <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
               <div>
@@ -206,7 +204,7 @@ export default function MyAppointmentsPage() {
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               <span>Try Again</span>
             </GlassButton>
-          </GlassCard>
+          </GlassPanel>
         ) : filteredAppointments.length === 0 ? (
           <EmptyState
             icon={CalendarCheck}
@@ -249,7 +247,6 @@ export default function MyAppointmentsPage() {
           </div>
         )}
 
-        {/* Cancellation Confirmation Modal */}
         <GlassModal
           open={Boolean(pendingCancelAppt)}
           onClose={() => setPendingCancelAppt(null)}
@@ -270,14 +267,14 @@ export default function MyAppointmentsPage() {
           }
         >
           {pendingCancelAppt && (
-            <div className="rounded-2xl bg-[#F5F5DC]/75 border border-[#A0522D]/15 p-4 space-y-1.5 text-sm">
+            <div className="rounded-2xl bg-[#F2EFE8]/85 border border-[#E8E1D6] p-4 space-y-1.5 text-sm">
               <p className="font-mono text-xs text-[#A0522D] font-semibold">
                 {pendingCancelAppt.appointmentNo}
               </p>
-              <p className="font-semibold text-[#191714]">
+              <p className="font-semibold text-[#29251F]">
                 {pendingCancelAppt.doctorId?.name || 'Doctor'}
               </p>
-              <p className="text-[#6B6259] tabular-nums">
+              <p className="text-[#686057] tabular-nums">
                 {formatDateDDMMYYYY(pendingCancelAppt.date)} at{' '}
                 {pendingCancelAppt.timeSlot} ({pendingCancelAppt.visitType})
               </p>

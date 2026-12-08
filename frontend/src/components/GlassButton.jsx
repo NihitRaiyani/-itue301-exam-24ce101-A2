@@ -7,12 +7,12 @@ const VARIANT_MAP = {
   danger:
     'glass-button bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 border border-rose-500/25 font-semibold',
   ghost:
-    'glass-button bg-transparent hover:bg-[#191714]/5 text-[#6B6259] hover:text-[#191714] border border-transparent font-medium',
+    'glass-button bg-transparent hover:bg-[#29251F]/5 text-[#686057] hover:text-[#29251F] border border-transparent font-medium',
 };
 
 const SIZE_MAP = {
   sm: 'px-3.5 py-2 text-xs min-h-[36px]',
-  md: 'px-4 py-2.5 text-sm min-h-[44px]',
+  md: 'px-4 py-2.5 text-sm min-h-[42px]',
   lg: 'px-5 py-3 text-sm min-h-[46px]',
 };
 
