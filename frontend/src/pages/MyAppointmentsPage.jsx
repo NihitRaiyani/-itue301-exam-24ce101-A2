@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  AlertCircle,
-  CalendarCheck,
-  CalendarPlus,
-  CheckCircle2,
-  Filter,
-  RefreshCw,
-} from 'lucide-react';
+import { AlertCircle, CalendarCheck, CalendarPlus, Filter, RefreshCw } from 'lucide-react';
 import MainLayout from '../layouts/MainLayout';
 import GlassCard from '../components/GlassCard';
+import GlassButton from '../components/GlassButton';
+import GlassDropdown from '../components/GlassDropdown';
+import GlassModal from '../components/GlassModal';
+import PageHeader from '../components/PageHeader';
 import AppointmentCard from '../components/AppointmentCard';
-import LoadingSpinner from '../components/LoadingSpinner';
+import LoadingSkeleton from '../components/LoadingSkeleton';
+import EmptyState from '../components/EmptyState';
+import ToastNotification from '../components/ToastNotification';
 import { useAuth } from '../hooks/useAuth';
 import { cancelAppointment, fetchMyAppointments } from '../services/appointmentService';
+import { formatDateDDMMYYYY } from '../utils/dateUtils';
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'All' },
@@ -41,6 +41,7 @@ export default function MyAppointmentsPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [visitTypeFilter, setVisitTypeFilter] = useState('all');
 
+  const [pendingCancelAppt, setPendingCancelAppt] = useState(null);
   const [cancellingNo, setCancellingNo] = useState('');
   const [actionError, setActionError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -71,13 +72,21 @@ export default function MyAppointmentsPage() {
     loadAppointments();
   }, [loadAppointments]);
 
-  const handleCancel = async (appointmentNo) => {
+  const requestCancel = (appointmentNo) => {
     const target = appointments.find((item) => item.appointmentNo === appointmentNo);
-    if (!target) return;
+    if (target) {
+      setPendingCancelAppt(target);
+    }
+  };
+
+  const confirmCancel = async () => {
+    if (!pendingCancelAppt) return;
+    const target = pendingCancelAppt;
+    setPendingCancelAppt(null);
 
     setActionError('');
     setSuccessMessage('');
-    setCancellingNo(appointmentNo);
+    setCancellingNo(target.appointmentNo);
     try {
       const res = await cancelAppointment(target._id);
       const updated = res?.appointment;
@@ -114,167 +123,113 @@ export default function MyAppointmentsPage() {
   return (
     <MainLayout>
       <div className="space-y-6">
-        <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#E5C17B]">
-              Appointment History
-            </p>
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F6F4EF] mt-1">
-              My Appointments
-            </h1>
-            <p className="text-sm text-[#A1A1AA] mt-1">
-              Track visit status, review fees, or cancel upcoming booked slots.
-            </p>
-          </div>
+        <PageHeader
+          eyebrow="Appointment History"
+          title="My Appointments"
+          subtitle="Track visit status, review fees, or cancel upcoming booked slots."
+          actions={
+            <>
+              <GlassButton variant="secondary" onClick={loadAppointments}>
+                <RefreshCw className="h-4 w-4 text-[#A0522D]" aria-hidden="true" />
+                <span>Refresh</span>
+              </GlassButton>
+              <Link
+                to="/book"
+                className="glass-button glass-button-primary inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold min-h-[44px]"
+              >
+                <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+                <span>Book Slot</span>
+              </Link>
+            </>
+          }
+        />
 
-          <div className="flex items-center gap-2.5 self-start sm:self-auto">
-            <button
-              type="button"
-              onClick={loadAppointments}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium bg-white/[0.06] hover:bg-white/[0.11] hover:border-[#E5C17B]/40 border border-white/15 text-[#E4E4E7] transition-all min-h-[42px] cursor-pointer"
-            >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              <span>Refresh</span>
-            </button>
-            <Link
-              to="/book"
-              className="btn-champagne inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold min-h-[42px]"
-            >
-              <CalendarPlus className="h-4 w-4" aria-hidden="true" />
-              <span>Book Slot</span>
-            </Link>
-          </div>
-        </header>
-
-        {/* Client-side Combined Dropdown Filters */}
-        <GlassCard padding="sm" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-sm font-medium text-[#E4E4E7]">
-            <Filter className="h-4 w-4 text-[#E5C17B]" aria-hidden="true" />
+        {/* Combined Client-Side Glass Dropdown Filters */}
+        <GlassCard
+          variant="warm"
+          padding="sm"
+          className="relative z-20 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        >
+          <div className="flex items-center gap-2 text-sm font-medium text-[#191714]">
+            <Filter className="h-4 w-4 text-[#E35336]" aria-hidden="true" />
             <span>Filter Appointments</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full sm:w-auto">
-            <div className="flex items-center gap-2">
-              <label
-                htmlFor="filter-status"
-                className="text-xs font-medium text-[#A1A1AA] whitespace-nowrap"
-              >
-                Status
-              </label>
-              <select
-                id="filter-status"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="glass-input w-full sm:w-44 rounded-xl px-3 py-2 text-sm min-h-[40px] cursor-pointer"
-              >
-                {STATUS_OPTIONS.map((opt) => (
-                  <option
-                    key={opt.value}
-                    value={opt.value}
-                    className="bg-[#12141A] text-[#F6F4EF]"
-                  >
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <GlassDropdown
+              id="filter-status"
+              label="Status"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={STATUS_OPTIONS}
+            />
 
-            <div className="flex items-center gap-2">
-              <label
-                htmlFor="filter-visit-type"
-                className="text-xs font-medium text-[#A1A1AA] whitespace-nowrap"
-              >
-                Visit type
-              </label>
-              <select
-                id="filter-visit-type"
-                value={visitTypeFilter}
-                onChange={(e) => setVisitTypeFilter(e.target.value)}
-                className="glass-input w-full sm:w-40 rounded-xl px-3 py-2 text-sm min-h-[40px] cursor-pointer"
-              >
-                {VISIT_TYPE_OPTIONS.map((opt) => (
-                  <option
-                    key={opt.value}
-                    value={opt.value}
-                    className="bg-[#12141A] text-[#F6F4EF]"
-                  >
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <GlassDropdown
+              id="filter-visit-type"
+              label="Visit type"
+              value={visitTypeFilter}
+              onChange={setVisitTypeFilter}
+              options={VISIT_TYPE_OPTIONS}
+            />
           </div>
         </GlassCard>
 
         {successMessage && (
-          <div
-            role="status"
-            className="rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-4 py-3 text-sm text-emerald-200 flex items-center gap-2"
-          >
-            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{successMessage}</span>
-          </div>
+          <ToastNotification
+            message={successMessage}
+            type="success"
+            onDismiss={() => setSuccessMessage('')}
+          />
         )}
 
         {actionError && (
-          <div
-            role="alert"
-            className="rounded-xl bg-rose-500/15 border border-rose-400/35 px-4 py-3 text-sm text-rose-200 flex items-center gap-2"
-          >
-            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{actionError}</span>
-          </div>
+          <ToastNotification
+            message={actionError}
+            type="error"
+            onDismiss={() => setActionError('')}
+            duration={0}
+          />
         )}
 
         {loading ? (
-          <GlassCard className="py-14 flex justify-center">
-            <LoadingSpinner label="Fetching your appointments..." />
-          </GlassCard>
+          <LoadingSkeleton count={3} />
         ) : error ? (
           <GlassCard className="space-y-4">
-            <div className="flex items-start gap-3 text-rose-200">
+            <div className="flex items-start gap-3 text-rose-700">
               <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
               <div>
                 <h2 className="text-base font-semibold">Error loading appointments</h2>
-                <p className="text-sm text-rose-200/80 mt-1">{error}</p>
+                <p className="text-sm text-rose-700/85 mt-1">{error}</p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={loadAppointments}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-[#F6F4EF] cursor-pointer"
-            >
+            <GlassButton variant="secondary" onClick={loadAppointments}>
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               <span>Try Again</span>
-            </button>
+            </GlassButton>
           </GlassCard>
         ) : filteredAppointments.length === 0 ? (
-          <GlassCard padding="lg" className="text-center space-y-4 py-12">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E5C17B]/15 border border-[#E5C17B]/30 text-[#E5C17B]">
-              <CalendarCheck className="h-6 w-6" aria-hidden="true" />
-            </div>
-            <div className="space-y-1">
-              <h2 className="text-lg font-semibold text-[#F6F4EF]">
-                {appointments.length === 0
-                  ? 'No appointments booked yet'
-                  : 'No matching appointments'}
-              </h2>
-              <p className="text-sm text-[#A1A1AA] max-w-md mx-auto">
-                {appointments.length === 0
-                  ? 'Schedule your first in-person or video consultation with a clinic doctor.'
-                  : 'Adjust the status or visit type filters above to view other appointments.'}
-              </p>
-            </div>
-            <div>
+          <EmptyState
+            icon={CalendarCheck}
+            title={
+              appointments.length === 0
+                ? 'No appointments booked yet'
+                : 'No matching appointments'
+            }
+            description={
+              appointments.length === 0
+                ? 'Schedule your first in-person or video consultation with a clinic doctor.'
+                : 'Adjust the status or visit type filters above to view other appointments.'
+            }
+            action={
               <Link
                 to="/book"
-                className="btn-champagne inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold min-h-[44px]"
+                className="glass-button glass-button-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold min-h-[44px]"
               >
                 <CalendarPlus className="h-4 w-4" aria-hidden="true" />
                 <span>Book an Appointment</span>
               </Link>
-            </div>
-          </GlassCard>
+            }
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredAppointments.map((appt) => (
@@ -287,12 +242,48 @@ export default function MyAppointmentsPage() {
                 visitType={appt.visitType}
                 status={appt.status}
                 fee={appt.fee}
-                onCancel={handleCancel}
+                onCancel={requestCancel}
                 cancelling={cancellingNo === appt.appointmentNo}
               />
             ))}
           </div>
         )}
+
+        {/* Cancellation Confirmation Modal */}
+        <GlassModal
+          open={Boolean(pendingCancelAppt)}
+          onClose={() => setPendingCancelAppt(null)}
+          title="Cancel Appointment?"
+          description="Cancelling frees your reserved clinic slot for other patients."
+          footer={
+            <>
+              <GlassButton
+                variant="secondary"
+                onClick={() => setPendingCancelAppt(null)}
+              >
+                Keep Appointment
+              </GlassButton>
+              <GlassButton variant="danger" onClick={confirmCancel}>
+                Yes, Cancel Appointment
+              </GlassButton>
+            </>
+          }
+        >
+          {pendingCancelAppt && (
+            <div className="rounded-2xl bg-[#F5F5DC]/75 border border-[#A0522D]/15 p-4 space-y-1.5 text-sm">
+              <p className="font-mono text-xs text-[#A0522D] font-semibold">
+                {pendingCancelAppt.appointmentNo}
+              </p>
+              <p className="font-semibold text-[#191714]">
+                {pendingCancelAppt.doctorId?.name || 'Doctor'}
+              </p>
+              <p className="text-[#6B6259] tabular-nums">
+                {formatDateDDMMYYYY(pendingCancelAppt.date)} at{' '}
+                {pendingCancelAppt.timeSlot} ({pendingCancelAppt.visitType})
+              </p>
+            </div>
+          )}
+        </GlassModal>
       </div>
     </MainLayout>
   );

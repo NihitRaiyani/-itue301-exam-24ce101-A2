@@ -1,10 +1,21 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { Lock, Mail, Phone, ShieldCheck, Stethoscope, User, Video } from 'lucide-react';
+import {
+  CalendarCheck,
+  Lock,
+  Mail,
+  Phone,
+  ShieldCheck,
+  Stethoscope,
+  User,
+  Video,
+} from 'lucide-react';
 import AuthLayout from '../layouts/AuthLayout';
 import GlassCard from '../components/GlassCard';
-import FormInput from '../components/FormInput';
+import GlassInput from '../components/GlassInput';
+import GlassButton from '../components/GlassButton';
 import LoadingSpinner from '../components/LoadingSpinner';
+import ToastNotification from '../components/ToastNotification';
 import { useAuth } from '../hooks/useAuth';
 import { loginUser, registerUser } from '../services/authService';
 import { validateAuthForm } from '../utils/validation';
@@ -22,6 +33,7 @@ export default function LoginPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [apiError, setApiError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   if (loading) {
@@ -29,18 +41,20 @@ export default function LoginPage() {
   }
 
   if (isAuthenticated) {
-    return <Navigate to={role === 'doctor' ? '/doctor' : '/book'} replace />;
+    return <Navigate to={role === 'doctor' ? '/doctor' : '/dashboard'} replace />;
   }
 
   const switchMode = (nextMode) => {
     setMode(nextMode);
     setFieldErrors({});
     setApiError('');
+    setSuccessMsg('');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setApiError('');
+    setSuccessMsg('');
 
     const validation = validateAuthForm({
       mode,
@@ -70,8 +84,13 @@ export default function LoginPage() {
               password,
             });
 
+      setSuccessMsg(
+        mode === 'login'
+          ? 'Signed in successfully. Opening your workspace...'
+          : 'Account created. Opening your MediSlot dashboard...'
+      );
       login(response);
-      const targetRoute = response?.user?.role === 'doctor' ? '/doctor' : '/book';
+      const targetRoute = response?.user?.role === 'doctor' ? '/doctor' : '/dashboard';
       navigate(targetRoute, { replace: true });
     } catch (err) {
       setApiError(err.message || 'Authentication failed. Please try again.');
@@ -82,69 +101,74 @@ export default function LoginPage() {
 
   return (
     <AuthLayout>
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-        {/* Brand & Interactive Feature Highlights */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        {/* Luxury Brand & Capabilities Overview */}
         <section className="lg:col-span-6 space-y-6 px-1">
           <div className="inline-flex items-center gap-3">
-            <img src={logoUrl} alt="MediSlot" className="h-11 w-11" />
+            <img src={logoUrl} alt="MediSlot" className="h-11 w-11 shadow-sm rounded-xl" />
             <div>
-              <span className="block text-xl font-semibold tracking-tight text-[#F6F4EF]">
+              <span className="block text-xl font-semibold tracking-tight text-[#191714]">
                 MediSlot
               </span>
-              <span className="block text-xs uppercase tracking-widest text-[#E5C17B]">
-                Clinic Appointment System
+              <span className="block text-xs font-semibold uppercase tracking-widest text-[#A0522D]">
+                Precision Clinic Scheduling
               </span>
             </div>
           </div>
 
           <div className="space-y-3">
-            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#F6F4EF] leading-tight">
-              Effortless clinic scheduling, designed with clarity.
+            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-tight text-[#191714] leading-[1.14]">
+              Thoughtful clinic care, scheduled with calm clarity.
             </h1>
-            <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-lg">
-              Reserve in-person clinic visits or video consultations with real-time slot
-              availability, transparent fee calculation, and instant appointment tracking.
+            <p className="text-sm sm:text-base text-[#6B6259] leading-relaxed max-w-lg">
+              Reserve in-person consultations or video visits with verified clinic specialists,
+              transparent fee calculation, and real-time slot protection.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-            <GlassCard interactive padding="sm" className="space-y-1.5">
-              <Stethoscope className="h-4 w-4 text-[#E5C17B]" aria-hidden="true" />
-              <p className="text-xs font-semibold text-[#F6F4EF]">Specialist Care</p>
-              <p className="text-xs text-[#A1A1AA]">Browse doctors by specialization &amp; slot.</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
+            <GlassCard interactive padding="sm" variant="warm" className="space-y-1.5">
+              <Stethoscope className="h-4 w-4 text-[#E35336]" aria-hidden="true" />
+              <p className="text-xs font-semibold text-[#191714]">Verified Doctors</p>
+              <p className="text-xs text-[#6B6259]">Live specialist availability &amp; slots.</p>
             </GlassCard>
 
-            <GlassCard interactive padding="sm" className="space-y-1.5">
-              <Video className="h-4 w-4 text-emerald-300" aria-hidden="true" />
-              <p className="text-xs font-semibold text-[#F6F4EF]">Video Visits</p>
-              <p className="text-xs text-[#A1A1AA]">20% telehealth fee reduction applied live.</p>
+            <GlassCard interactive padding="sm" variant="warm" className="space-y-1.5">
+              <Video className="h-4 w-4 text-[#A0522D]" aria-hidden="true" />
+              <p className="text-xs font-semibold text-[#191714]">Video Visits</p>
+              <p className="text-xs text-[#6B6259]">20% telehealth fee reduction live.</p>
             </GlassCard>
 
-            <GlassCard interactive padding="sm" className="space-y-1.5">
-              <ShieldCheck className="h-4 w-4 text-[#E5C17B]" aria-hidden="true" />
-              <p className="text-xs font-semibold text-[#F6F4EF]">Role Protected</p>
-              <p className="text-xs text-[#A1A1AA]">Dedicated patient &amp; doctor portals.</p>
+            <GlassCard interactive padding="sm" variant="warm" className="space-y-1.5">
+              <CalendarCheck className="h-4 w-4 text-[#E35336]" aria-hidden="true" />
+              <p className="text-xs font-semibold text-[#191714]">Instant Tracking</p>
+              <p className="text-xs text-[#6B6259]">Live queue status &amp; easy cancellation.</p>
             </GlassCard>
+          </div>
+
+          <div className="inline-flex items-center gap-2 text-xs font-medium text-[#6B6259]">
+            <ShieldCheck className="h-4 w-4 text-[#A0522D]" aria-hidden="true" />
+            <span>Role-protected patient and doctor workspaces secured with JWT.</span>
           </div>
         </section>
 
-        {/* Smoked Glass Auth Panel */}
+        {/* Frosted Glass Auth Panel */}
         <section className="lg:col-span-6">
-          <GlassCard padding="lg" className="w-full max-w-md mx-auto">
+          <GlassCard variant="panel" padding="lg" className="w-full max-w-md mx-auto">
             <div
               role="tablist"
               aria-label="Authentication mode"
-              className="grid grid-cols-2 p-1 rounded-xl bg-white/[0.04] border border-white/10 mb-6"
+              className="grid grid-cols-2 p-1 rounded-2xl bg-[#F5F5DC]/75 border border-[#A0522D]/12 mb-6"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={mode === 'login'}
                 onClick={() => switchMode('login')}
-                className={`py-2 rounded-lg text-sm font-medium transition-all min-h-[40px] cursor-pointer ${
+                className={`py-2.5 rounded-xl text-sm font-medium transition-all min-h-[40px] cursor-pointer ${
                   mode === 'login'
-                    ? 'bg-[#E5C17B]/20 text-[#F6F4EF] border border-[#E5C17B]/35 shadow-sm'
-                    : 'text-[#A1A1AA] hover:text-[#F6F4EF] border border-transparent'
+                    ? 'bg-white text-[#191714] shadow-sm font-semibold'
+                    : 'text-[#6B6259] hover:text-[#191714]'
                 }`}
               >
                 Sign In
@@ -154,10 +178,10 @@ export default function LoginPage() {
                 role="tab"
                 aria-selected={mode === 'register'}
                 onClick={() => switchMode('register')}
-                className={`py-2 rounded-lg text-sm font-medium transition-all min-h-[40px] cursor-pointer ${
+                className={`py-2.5 rounded-xl text-sm font-medium transition-all min-h-[40px] cursor-pointer ${
                   mode === 'register'
-                    ? 'bg-[#E5C17B]/20 text-[#F6F4EF] border border-[#E5C17B]/35 shadow-sm'
-                    : 'text-[#A1A1AA] hover:text-[#F6F4EF] border border-transparent'
+                    ? 'bg-white text-[#191714] shadow-sm font-semibold'
+                    : 'text-[#6B6259] hover:text-[#191714]'
                 }`}
               >
                 Create Account
@@ -165,29 +189,37 @@ export default function LoginPage() {
             </div>
 
             <div className="mb-5">
-              <h2 className="text-xl font-semibold text-[#F6F4EF]">
-                {mode === 'login' ? 'Welcome back' : 'Register as a patient'}
+              <h2 className="text-xl font-semibold text-[#191714]">
+                {mode === 'login' ? 'Welcome back' : 'Create patient account'}
               </h2>
-              <p className="text-sm text-[#A1A1AA] mt-1">
+              <p className="text-sm text-[#6B6259] mt-1">
                 {mode === 'login'
-                  ? 'Sign in with your patient or doctor account.'
-                  : 'Create your MediSlot patient profile to book appointments.'}
+                  ? 'Sign in with your patient or doctor credentials.'
+                  : 'Register to book in-person and video clinic visits.'}
               </p>
             </div>
 
+            {successMsg && (
+              <div className="mb-4">
+                <ToastNotification message={successMsg} type="success" duration={0} />
+              </div>
+            )}
+
             {apiError && (
-              <div
-                role="alert"
-                className="mb-4 rounded-xl bg-rose-500/15 border border-rose-400/35 px-3.5 py-2.5 text-sm text-rose-200"
-              >
-                {apiError}
+              <div className="mb-4">
+                <ToastNotification
+                  message={apiError}
+                  type="error"
+                  onDismiss={() => setApiError('')}
+                  duration={0}
+                />
               </div>
             )}
 
             <form onSubmit={handleSubmit} noValidate className="space-y-4">
               {mode === 'register' && (
                 <>
-                  <FormInput
+                  <GlassInput
                     id="auth-name"
                     name="name"
                     label="Full Name"
@@ -201,7 +233,7 @@ export default function LoginPage() {
                     required
                   />
 
-                  <FormInput
+                  <GlassInput
                     id="auth-phone"
                     name="phone"
                     label="Phone Number"
@@ -218,7 +250,7 @@ export default function LoginPage() {
                 </>
               )}
 
-              <FormInput
+              <GlassInput
                 id="auth-email"
                 name="email"
                 label="Email Address"
@@ -232,7 +264,7 @@ export default function LoginPage() {
                 required
               />
 
-              <FormInput
+              <GlassInput
                 id="auth-password"
                 name="password"
                 label="Password"
@@ -247,7 +279,7 @@ export default function LoginPage() {
               />
 
               {mode === 'register' && (
-                <FormInput
+                <GlassInput
                   id="auth-confirm-password"
                   name="confirmPassword"
                   label="Confirm Password"
@@ -262,20 +294,21 @@ export default function LoginPage() {
                 />
               )}
 
-              <button
+              <GlassButton
                 type="submit"
-                disabled={submitting}
-                className="btn-champagne w-full mt-2 inline-flex items-center justify-center gap-2 rounded-xl font-semibold text-sm py-3 px-4 min-h-[46px] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                variant="primary"
+                size="lg"
+                loading={submitting}
+                className="w-full mt-2"
               >
-                {submitting ? (
-                  <>
-                    <LoadingSpinner size="sm" />
-                    <span>{mode === 'login' ? 'Signing in...' : 'Creating account...'}</span>
-                  </>
-                ) : (
-                  <span>{mode === 'login' ? 'Sign In' : 'Create Patient Account'}</span>
-                )}
-              </button>
+                {submitting
+                  ? mode === 'login'
+                    ? 'Signing in...'
+                    : 'Creating account...'
+                  : mode === 'login'
+                    ? 'Sign In'
+                    : 'Create Patient Account'}
+              </GlassButton>
             </form>
           </GlassCard>
         </section>

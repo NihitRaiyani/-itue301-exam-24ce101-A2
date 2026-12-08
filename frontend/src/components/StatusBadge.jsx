@@ -1,28 +1,28 @@
 const STATUS_COLOR_MAP = {
   booked: {
     label: 'Booked',
-    badgeClass: 'bg-blue-500/15 text-blue-300 border-blue-400/30',
-    dotClass: 'bg-blue-400',
+    badgeClass: 'bg-blue-500/12 text-blue-700 border-blue-500/25',
+    dotClass: 'bg-blue-600',
   },
   'checked-in': {
     label: 'Checked-in',
-    badgeClass: 'bg-teal-500/15 text-teal-300 border-teal-400/30',
-    dotClass: 'bg-teal-400',
+    badgeClass: 'bg-teal-500/12 text-teal-700 border-teal-500/25',
+    dotClass: 'bg-teal-600',
   },
   'in-consultation': {
     label: 'In-consultation',
-    badgeClass: 'bg-orange-500/15 text-orange-300 border-orange-400/30',
-    dotClass: 'bg-orange-400',
+    badgeClass: 'bg-orange-500/12 text-orange-700 border-orange-500/30',
+    dotClass: 'bg-orange-600',
   },
   completed: {
     label: 'Completed',
-    badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30',
-    dotClass: 'bg-emerald-400',
+    badgeClass: 'bg-emerald-500/12 text-emerald-700 border-emerald-500/25',
+    dotClass: 'bg-emerald-600',
   },
   cancelled: {
     label: 'Cancelled',
-    badgeClass: 'bg-slate-500/15 text-slate-300 border-slate-400/30',
-    dotClass: 'bg-slate-400',
+    badgeClass: 'bg-stone-500/12 text-stone-600 border-stone-400/30',
+    dotClass: 'bg-stone-500',
   },
 };
 
@@ -30,13 +30,13 @@ export default function StatusBadge({ status, className = '' }) {
   const normalized = String(status || 'booked').toLowerCase().trim();
   const config = STATUS_COLOR_MAP[normalized] || {
     label: status || 'Unknown',
-    badgeClass: 'bg-slate-500/15 text-slate-300 border-slate-400/30',
-    dotClass: 'bg-slate-400',
+    badgeClass: 'bg-stone-500/12 text-stone-600 border-stone-400/30',
+    dotClass: 'bg-stone-500',
   };
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border tracking-wide ${config.badgeClass} ${className}`.trim()}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border tracking-wide ${config.badgeClass} ${className}`.trim()}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${config.dotClass}`} aria-hidden="true" />
       <span>{config.label}</span>

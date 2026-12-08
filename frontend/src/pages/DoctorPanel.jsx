@@ -4,7 +4,6 @@ import {
   AlertCircle,
   ArrowRight,
   Calendar,
-  CheckCircle2,
   Clock,
   RefreshCw,
   Stethoscope,
@@ -13,22 +12,29 @@ import {
 } from 'lucide-react';
 import MainLayout from '../layouts/MainLayout';
 import GlassCard from '../components/GlassCard';
+import GlassButton from '../components/GlassButton';
+import PageHeader from '../components/PageHeader';
 import StatusBadge from '../components/StatusBadge';
-import LoadingSpinner from '../components/LoadingSpinner';
+import LoadingSkeleton from '../components/LoadingSkeleton';
+import EmptyState from '../components/EmptyState';
+import ToastNotification from '../components/ToastNotification';
 import { useAuth } from '../hooks/useAuth';
 import {
   fetchDoctorAppointments,
   updateAppointmentStatus,
 } from '../services/appointmentService';
-import { formatDateDDMMYYYY } from '../utils/dateUtils';
+import { updateDoctor } from '../services/doctorService';
+import { formatDateDDMMYYYY, getTodayDateInputValue } from '../utils/dateUtils';
 import { formatRupees } from '../utils/feeUtils';
 
-const FILTER_STATUSES = [
-  'booked',
-  'checked-in',
-  'in-consultation',
-  'completed',
-  'cancelled',
+const FILTER_TABS = [
+  { key: 'all', label: 'All' },
+  { key: 'today', label: "Today's" },
+  { key: 'booked', label: 'Booked' },
+  { key: 'checked-in', label: 'Checked-in' },
+  { key: 'in-consultation', label: 'In-consultation' },
+  { key: 'completed', label: 'Completed' },
+  { key: 'cancelled', label: 'Cancelled' },
 ];
 
 const NEXT_STATUS_MAP = {
@@ -47,8 +53,10 @@ export default function DoctorPanel() {
   const [error, setError] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [updatingId, setUpdatingId] = useState('');
-  const [updateError, setUpdateError] = useState('');
-  const [updateSuccess, setUpdateSuccess] = useState('');
+  const [togglingAvailability, setTogglingAvailability] = useState(false);
+  const [toast, setToast] = useState({ message: '', type: 'success' });
+
+  const todayIso = getTodayDateInputValue();
 
   const loadDoctorQueue = useCallback(async () => {
     setLoading(true);
@@ -73,10 +81,40 @@ export default function DoctorPanel() {
     loadDoctorQueue();
   }, [loadDoctorQueue]);
 
+  const handleToggleAvailability = async () => {
+    if (!doctorProfile?._id) return;
+    setTogglingAvailability(true);
+    try {
+      const nextAvailability = !doctorProfile.isAvailable;
+      const res = await updateDoctor(doctorProfile._id, {
+        isAvailable: nextAvailability,
+      });
+      if (res?.doctor) {
+        setDoctorProfile(res.doctor);
+        setToast({
+          message: `Availability updated: ${
+            res.doctor.isAvailable ? 'Available for bookings' : 'Currently unavailable'
+          }.`,
+          type: 'success',
+        });
+      }
+    } catch (err) {
+      if (err.status === 401) {
+        logout();
+        navigate('/', { replace: true });
+        return;
+      }
+      setToast({
+        message: err.message || 'Could not update availability.',
+        type: 'error',
+      });
+    } finally {
+      setTogglingAvailability(false);
+    }
+  };
+
   const handleAdvanceStatus = async (appointmentId, nextStatus) => {
     if (!nextStatus) return;
-    setUpdateError('');
-    setUpdateSuccess('');
     setUpdatingId(appointmentId);
     try {
       const res = await updateAppointmentStatus(appointmentId, nextStatus);
@@ -87,9 +125,10 @@ export default function DoctorPanel() {
             item._id === appointmentId ? { ...item, status: updated.status } : item
           )
         );
-        setUpdateSuccess(
-          `Appointment ${updated.appointmentNo} updated to "${updated.status}".`
-        );
+        setToast({
+          message: `Appointment ${updated.appointmentNo} updated to "${updated.status}".`,
+          type: 'success',
+        });
       }
     } catch (err) {
       if (err.status === 401) {
@@ -97,122 +136,174 @@ export default function DoctorPanel() {
         navigate('/', { replace: true });
         return;
       }
-      setUpdateError(err.message || 'Status update failed.');
+      setToast({
+        message: err.message || 'Status update failed.',
+        type: 'error',
+      });
     } finally {
       setUpdatingId('');
     }
   };
 
+  const todaysAppointments = appointments.filter(
+    (item) => String(item.date || '').slice(0, 10) === todayIso
+  );
+  const activeCount = appointments.filter((item) =>
+    ['booked', 'checked-in', 'in-consultation'].includes(item.status)
+  ).length;
+  const completedCount = appointments.filter((item) => item.status === 'completed').length;
+
   const visibleAppointments =
     statusFilter === 'all'
       ? appointments
-      : appointments.filter((item) => item.status === statusFilter);
+      : statusFilter === 'today'
+        ? todaysAppointments
+        : appointments.filter((item) => item.status === statusFilter);
 
   return (
     <MainLayout>
       <div className="space-y-6">
-        <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#E5C17B]">
-              Doctor Workspace
-            </p>
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F6F4EF] mt-1">
-              {doctorProfile?.name || user?.name || 'Doctor Panel'}
-            </h1>
-            <p className="text-sm text-[#A1A1AA] mt-1">
-              {doctorProfile?.specialization || 'Manage patient queue and update appointment statuses.'}
-            </p>
-          </div>
+        <PageHeader
+          eyebrow="Doctor Workspace"
+          title={doctorProfile?.name || user?.name || 'Doctor Panel'}
+          subtitle={
+            doctorProfile
+              ? `${doctorProfile.specialization} · Fee ${formatRupees(doctorProfile.consultationFee)}`
+              : 'Manage patient queue, availability, and consultation status transitions.'
+          }
+          actions={
+            <>
+              {doctorProfile && (
+                <button
+                  type="button"
+                  disabled={togglingAvailability}
+                  onClick={handleToggleAvailability}
+                  className={`glass-button inline-flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold min-h-[44px] border cursor-pointer disabled:opacity-50 ${
+                    doctorProfile.isAvailable
+                      ? 'bg-emerald-500/12 border-emerald-600/30 text-emerald-800 hover:bg-emerald-500/20'
+                      : 'bg-stone-500/12 border-stone-400/35 text-stone-700 hover:bg-stone-500/20'
+                  }`}
+                >
+                  <span
+                    className={`h-2.5 w-2.5 rounded-full ${
+                      doctorProfile.isAvailable ? 'bg-emerald-600' : 'bg-stone-500'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {togglingAvailability
+                      ? 'Updating...'
+                      : doctorProfile.isAvailable
+                        ? 'Available for Booking'
+                        : 'Marked Unavailable'}
+                  </span>
+                </button>
+              )}
 
-          <button
-            type="button"
-            onClick={loadDoctorQueue}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-white/[0.06] hover:bg-white/[0.11] hover:border-[#E5C17B]/40 border border-white/15 text-[#F6F4EF] transition-all min-h-[42px] self-start sm:self-auto cursor-pointer"
-          >
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            <span>Refresh Queue</span>
-          </button>
-        </header>
+              <GlassButton variant="secondary" onClick={loadDoctorQueue}>
+                <RefreshCw className="h-4 w-4 text-[#A0522D]" aria-hidden="true" />
+                <span>Refresh Queue</span>
+              </GlassButton>
+            </>
+          }
+        />
 
-        <GlassCard className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        {/* Real Doctor Queue Metrics */}
+        {!loading && !error && (
+          <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <GlassCard padding="sm" className="space-y-1">
+              <p className="text-xs font-medium text-[#6B6259]">Today&apos;s Visits</p>
+              <p className="text-2xl font-semibold text-[#E35336] tabular-nums">
+                {todaysAppointments.length}
+              </p>
+            </GlassCard>
+            <GlassCard padding="sm" className="space-y-1">
+              <p className="text-xs font-medium text-[#6B6259]">Active Queue</p>
+              <p className="text-2xl font-semibold text-[#191714] tabular-nums">
+                {activeCount}
+              </p>
+            </GlassCard>
+            <GlassCard padding="sm" className="space-y-1">
+              <p className="text-xs font-medium text-[#6B6259]">Completed</p>
+              <p className="text-2xl font-semibold text-emerald-700 tabular-nums">
+                {completedCount}
+              </p>
+            </GlassCard>
+            <GlassCard padding="sm" className="space-y-1">
+              <p className="text-xs font-medium text-[#6B6259]">Total Scheduled</p>
+              <p className="text-2xl font-semibold text-[#A0522D] tabular-nums">
+                {appointments.length}
+              </p>
+            </GlassCard>
+          </section>
+        )}
+
+        {/* Filter & Flow Strip */}
+        <GlassCard
+          variant="warm"
+          className="flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+        >
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E5C17B]/15 border border-[#E5C17B]/30 text-[#E5C17B]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/80 border border-[#A0522D]/15 text-[#E35336]">
               <Stethoscope className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-[#F6F4EF]">
+              <h2 className="text-sm font-semibold text-[#191714]">
                 Appointment Status Management
               </h2>
-              <p className="text-xs text-[#A1A1AA] mt-0.5">
-                Forward-only status flow: Booked → Checked-in → In-consultation → Completed.
+              <p className="text-xs text-[#6B6259] mt-0.5">
+                Forward-only clinical flow: Booked → Checked-in → In-consultation → Completed.
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap gap-1.5">
-            {['all', ...FILTER_STATUSES].map((key) => {
-              const active = statusFilter === key;
+            {FILTER_TABS.map((tab) => {
+              const active = statusFilter === tab.key;
               return (
                 <button
-                  key={key}
+                  key={tab.key}
                   type="button"
-                  onClick={() => setStatusFilter(key)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize border transition-all min-h-[36px] cursor-pointer ${
+                  onClick={() => setStatusFilter(tab.key)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-all min-h-[36px] cursor-pointer ${
                     active
-                      ? 'bg-[#E5C17B]/20 border-[#E5C17B]/50 text-[#F6F4EF]'
-                      : 'bg-white/[0.035] border-white/10 text-[#A1A1AA] hover:text-[#F6F4EF] hover:border-white/20'
+                      ? 'bg-[#191714] border-[#191714] text-[#FAF8F3]'
+                      : 'bg-white/70 border-[#A0522D]/15 text-[#6B6259] hover:text-[#191714] hover:bg-white'
                   }`}
                 >
-                  {key}
+                  {tab.label}
                 </button>
               );
             })}
           </div>
         </GlassCard>
 
-        {updateSuccess && (
-          <div
-            role="status"
-            className="rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-4 py-3 text-sm text-emerald-200 flex items-center gap-2"
-          >
-            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{updateSuccess}</span>
-          </div>
-        )}
-
-        {updateError && (
-          <div
-            role="alert"
-            className="rounded-xl bg-rose-500/15 border border-rose-400/35 px-4 py-3 text-sm text-rose-200 flex items-center gap-2"
-          >
-            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{updateError}</span>
-          </div>
+        {toast.message && (
+          <ToastNotification
+            message={toast.message}
+            type={toast.type}
+            onDismiss={() => setToast({ message: '', type: 'success' })}
+          />
         )}
 
         {loading ? (
-          <GlassCard className="py-14 flex justify-center">
-            <LoadingSpinner label="Loading doctor appointments..." />
-          </GlassCard>
+          <LoadingSkeleton count={4} variant="row" />
         ) : error ? (
           <GlassCard className="space-y-3">
-            <div className="flex items-start gap-3 text-rose-200">
+            <div className="flex items-start gap-3 text-rose-700">
               <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
               <div>
                 <h2 className="text-base font-semibold">Unable to fetch appointments</h2>
-                <p className="text-sm text-rose-200/80 mt-1">{error}</p>
+                <p className="text-sm text-rose-700/85 mt-1">{error}</p>
               </div>
             </div>
           </GlassCard>
         ) : visibleAppointments.length === 0 ? (
-          <GlassCard padding="lg" className="text-center py-12 space-y-2">
-            <p className="text-base font-semibold text-[#F6F4EF]">
-              No appointments found for this filter
-            </p>
-            <p className="text-sm text-[#A1A1AA]">
-              Patient bookings assigned to your profile will appear here automatically.
-            </p>
-          </GlassCard>
+          <EmptyState
+            icon={Calendar}
+            title="No appointments in this view"
+            description="Patient bookings assigned to your clinic schedule will appear here automatically."
+          />
         ) : (
           <div className="space-y-3">
             {visibleAppointments.map((appt) => {
@@ -227,32 +318,32 @@ export default function DoctorPanel() {
                 >
                   <div className="space-y-2 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/12 text-xs font-mono text-[#E4E4E7]">
+                      <span className="px-2.5 py-1 rounded-lg bg-[#F5F5DC]/90 border border-[#A0522D]/15 text-xs font-mono font-medium text-[#191714] tabular-nums">
                         {appt.appointmentNo}
                       </span>
                       <StatusBadge status={appt.status} />
                       {appt.visitType === 'video' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/35 text-[11px] font-semibold uppercase text-emerald-300">
-                          <Video className="h-3 w-3" aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#E35336]/12 border border-[#E35336]/25 text-[11px] font-semibold uppercase text-[#A0522D]">
+                          <Video className="h-3 w-3 text-[#E35336]" aria-hidden="true" />
                           VIDEO
                         </span>
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-[#E4E4E7]">
-                      <span className="inline-flex items-center gap-1.5 font-medium">
-                        <User className="h-4 w-4 text-[#E5C17B]" aria-hidden="true" />
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-[#191714]">
+                      <span className="inline-flex items-center gap-1.5 font-semibold">
+                        <User className="h-4 w-4 text-[#A0522D]" aria-hidden="true" />
                         <span>{appt.patientId?.name || 'Patient'}</span>
                       </span>
-                      <span className="inline-flex items-center gap-1.5 text-[#A1A1AA]">
-                        <Calendar className="h-4 w-4 text-[#E5C17B]" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1.5 text-[#6B6259] tabular-nums">
+                        <Calendar className="h-4 w-4 text-[#A0522D]" aria-hidden="true" />
                         <span>{formatDateDDMMYYYY(appt.date)}</span>
                       </span>
-                      <span className="inline-flex items-center gap-1.5 text-[#A1A1AA]">
-                        <Clock className="h-4 w-4 text-emerald-300" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1.5 text-[#6B6259] tabular-nums">
+                        <Clock className="h-4 w-4 text-[#E35336]" aria-hidden="true" />
                         <span>{appt.timeSlot}</span>
                       </span>
-                      <span className="font-semibold text-[#F6F4EF]">
+                      <span className="font-semibold text-[#191714] tabular-nums">
                         {formatRupees(appt.fee)}
                       </span>
                     </div>
@@ -260,17 +351,19 @@ export default function DoctorPanel() {
 
                   <div className="flex items-center gap-3 shrink-0">
                     {nextStatus ? (
-                      <button
-                        type="button"
-                        disabled={isUpdating}
+                      <GlassButton
+                        variant="primary"
+                        size="sm"
+                        loading={isUpdating}
                         onClick={() => handleAdvanceStatus(appt._id, nextStatus)}
-                        className="btn-champagne inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold min-h-[40px] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                       >
-                        <span>{isUpdating ? 'Updating...' : `Mark ${nextStatus}`}</span>
+                        <span>
+                          {isUpdating ? 'Updating...' : `Mark ${nextStatus}`}
+                        </span>
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
+                      </GlassButton>
                     ) : (
-                      <span className="text-xs text-[#A1A1AA] italic">
+                      <span className="text-xs text-[#6B6259] italic">
                         No further transitions
                       </span>
                     )}
